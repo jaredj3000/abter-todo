@@ -1,6 +1,6 @@
 // 앱 아이콘(PNG)을 코드로 그린다. npm install 시 자동 실행. 외부 패키지 없이 Node 내장 zlib만 사용.
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
-const BG = [26, 15, 31], FG = [255, 143, 163];
+const BG = [200, 16, 46], FG = [255, 255, 255]; // ABT 브랜드 레드 + 흰색 A(Λ)
 
 function crc32(buf) {
   let c, crc = 0xffffffff;
@@ -23,15 +23,13 @@ function png(size, px) {
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4); ihdr[8] = 8; ihdr[9] = 6;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
-// 단위 좌표(0~1)에서 한 점의 색: 둥근 사각형 배경 + 원 테두리 + 체크
+// 단위 좌표(0~1)에서 한 점의 색: 둥근 사각형(브랜드 레드) + ABT 로고식 A(가로획 없는 Λ)
 function sample(x, y) {
   const m = 0.04, r = 0.22;
   const qx = Math.max(Math.abs(x - 0.5) - (0.5 - m - r), 0), qy = Math.max(Math.abs(y - 0.5) - (0.5 - m - r), 0);
   if (Math.hypot(qx, qy) > r) return null;
-  const d = Math.hypot(x - 0.5, y - 0.5);
-  if (Math.abs(d - 0.24) < 0.034) return FG;
   const seg = (ax, ay, bx, by) => { const vx = bx - ax, vy = by - ay; const t = Math.max(0, Math.min(1, ((x - ax) * vx + (y - ay) * vy) / (vx * vx + vy * vy))); return Math.hypot(x - ax - t * vx, y - ay - t * vy); };
-  if (Math.min(seg(0.36, 0.51, 0.47, 0.62), seg(0.47, 0.62, 0.655, 0.40)) < 0.038) return FG;
+  if (Math.min(seg(0.29, 0.74, 0.5, 0.27), seg(0.5, 0.27, 0.71, 0.74)) < 0.075) return FG;
   return BG;
 }
 function draw(size) {
