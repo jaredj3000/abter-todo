@@ -343,8 +343,10 @@ render();
 (async()=>{
   const d=await window.api.load();setData(d);ready=true;if(!d.error)render();else renderNav();
   window.api.onExternal(x=>{setData(x);if(!x.error){render();toast('데이터 파일이 바뀌어 다시 불러왔어요')}});
-  window.api.onUpdate(u=>{if(u.state==='ready')toast(`새 버전 ${u.version} 준비됨`,()=>window.api.installUpdate(),'재시작해서 업데이트')});
+  let updReady=false;
+  window.api.onUpdate(u=>{const b=$('upd');if(u.state==='downloading'&&b)b.textContent=`새 버전 ${u.version} 받는 중…`;if(u.state==='ready'){updReady=true;if(b){b.textContent=`${u.version} 재시작해서 업데이트`;b.classList.add('rd')}toast(`새 버전 ${u.version} 준비됨`,()=>window.api.installUpdate(),'재시작해서 업데이트')}});
+  if($('upd'))$('upd').onclick=()=>updReady?window.api.installUpdate():window.api.checkUpdate&&window.api.checkUpdate();
   if(window.api.gcal){gst=await window.api.gcal.status();window.api.gcal.onStatus(s=>{gst=s;renderNav();updGcal()});renderNav()}
-  const inf=await window.api.info();if(inf.acrylic)document.documentElement.classList.add('acrylic');$('dpath').textContent=inf.dataFile;$('ver').textContent=`버전 ${inf.version} · 창 열기/숨기기 ${inf.hotkey.replace('Control','Ctrl')}`;
+  const inf=await window.api.info();if(inf.acrylic)document.documentElement.classList.add('acrylic');$('dpath').textContent=inf.dataFile;if($('upd'))$('upd').textContent=`v${inf.version} · 업데이트 확인`;$('ver').textContent=`버전 ${inf.version} · 창 열기/숨기기 ${inf.hotkey.replace('Control','Ctrl')}`;
 })();
 }
