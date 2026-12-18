@@ -40,10 +40,13 @@ aside{background:var(--sb);backdrop-filter:blur(24px) saturate(160%);border-righ
 .nv em{font-style:normal;font-size:13px;color:var(--mu)}
 .nv em.o{color:var(--ro)}
 .sh{font-size:12px;color:var(--mu);padding:16px 10px 4px}
+.upd{display:block;position:sticky;bottom:0;width:100%;margin-top:14px;backdrop-filter:blur(12px);padding:8px 10px;border:1px solid var(--gb);border-radius:9px;background:var(--glass2);box-shadow:0 -8px 16px var(--sb);color:var(--mu);font-size:13px;text-align:left}
+.upd:hover{color:var(--ink)}
+.upd.rd{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:600}
 #nl:empty::after{content:"#라벨을 붙이면 여기에 모여요";display:block;font-size:13px;color:var(--mu);padding:4px 10px}
 @media (max-width:760px){
   aside{position:sticky;height:auto;z-index:6;display:flex;gap:4px;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--ln)}
-  .brand,.sh,#nl,#s{display:none}
+  .brand,.sh,#nl,#s,.upd{display:none}
   .nv{width:auto;flex:none}
 }
 </style>
@@ -53,6 +56,7 @@ aside{background:var(--sb);backdrop-filter:blur(24px) saturate(160%);border-righ
   <div id="nm"></div>
   <div class="sh">라벨</div>
   <div id="nl"></div>
+  <button class="upd" type="button" id="upd">업데이트 확인</button>
 </aside>
 
 <style>
