@@ -321,8 +321,8 @@ function updGcal(){
   $('gcconn').disabled=!s.hasClient;
   ['gcsync','gcdis'].forEach(i=>$(i).disabled=!s.connected||s.syncing);$('gcopen').disabled=!s.calendarId;
   const t=s.lastSync?new Date(s.lastSync):null;
-  $('gcst').textContent=!s.hasClient?'1단계 등록 정보를 먼저 저장해 주세요.':!s.connected?'아직 연결되지 않았어요.':s.syncing?'동기화하는 중…':(s.lastError?'문제: '+s.lastError:'정상')+(t?` · 마지막 동기화 ${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`:'');
-  $('gcst').className='gd'+(s.lastError?' err':'');}
+  $('gcst').textContent=!s.hasClient?'1단계 등록 정보를 먼저 저장해 주세요.':!s.connected?'아직 연결되지 않았어요.':s.syncing?('동기화하는 중…'+(s.progress?` (${s.progress})`:'')):(s.lastError?'문제: '+s.lastError:'정상')+(t?` · 마지막 동기화 ${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`:'');
+  $('gcst').className='gd'+(s.lastError&&!s.syncing?' err':'');}
 async function gcAct(id){
   const g=window.api.gcal;if(!g)return;
   try{
