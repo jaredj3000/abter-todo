@@ -34,6 +34,7 @@ const I={
   chk:'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>',
   note:'<svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6"/></svg>',
   gc:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M9 15.5a3 3 0 015-1.5l1 1M15 13v2h-2"/></svg>',
+  sl:'<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>',
   usr:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>'};
 
 /* ---- quick-add parser ---- */
@@ -77,7 +78,7 @@ function parseQuick(raw){
 /* ---- state ---- */
 let db=true,tasks=new Map(),view='today',year=new Date().getFullYear(),mY=new Date().getFullYear(),mM=new Date().getMonth(),ready=false,edId=null,showDone=true,busy=new Set(),edMy=false;
 const PC={1:'var(--ro)',2:'var(--or)',3:'var(--ac)',4:'var(--gy)'};
-const VIEWS=[['today','오늘',I.sun],['up','다가오는',I.up],['month','월간',I.cal],['all','전체',I.all],['year','연간',I.yr],['done','완료 기록',I.done],['gcal','구글 캘린더',I.gc]];
+const VIEWS=[['today','오늘',I.sun],['up','다가오는',I.up],['month','월간',I.cal],['all','전체',I.all],['year','연간',I.yr],['done','완료 기록',I.done],['slack','슬랙',I.sl],['gcal','구글 캘린더',I.gc]];
 const sortT=(a,b)=>(a.due||'9999')<(b.due||'9999')?-1:(a.due||'9999')>(b.due||'9999')?1:(a.priority||4)-(b.priority||4)||String(a.title).localeCompare(String(b.title),'ko');
 const q=()=>$('s').value.trim().toLowerCase();
 const match=t=>{const k=q();if(!k)return true;return[t.title,t.notes,t.assignee,...(t.labels||[])].join(' ').toLowerCase().includes(k)};
@@ -94,6 +95,7 @@ function rowHTML(t,o={}){
   if(t.notes)meta.push(`<i>${I.note}메모</i>`);
   (t.labels||[]).forEach(l=>meta.push(`<i>#${esc(l)}</i>`));
   if(t.assignee)meta.push(`<i>${I.usr}${esc(t.assignee)}</i>`);
+  if(/^https:\/\//.test(t.sourceUrl||''))meta.push(`<a href="${esc(t.sourceUrl)}" target="_blank" rel="noopener">원문</a>`);
   const my=t.myDay===today();
   return`<div class="row${dn?' dn':''}${t.id===edId?' sel':''}" data-id="${esc(t.id)}"${o.h!=null?` data-h="${o.h}"`:''} style="--p:${PC[t.priority]||PC[4]}"><button class="ck" type="button" aria-label="${dn?'완료 취소':'완료'}">${I.chk}</button><div class="bd"><div class="tt">${esc(t.title)}</div>${meta.length?`<div class="mt">${meta.join('')}</div>`:''}</div>${dn?'':`<button class="sun${my?' on':''}" type="button" title="${my?'오늘 할 일에서 빼기':'오늘 할 일에 추가'}" aria-label="${my?'오늘 할 일에서 빼기':'오늘 할 일에 추가'}">${I.sun}</button>`}</div>`}
 const sec=(h,n,c,ac)=>`<div class="sec ${c||''}">${h}<span class="n">${n}</span>${ac||''}</div>`;
@@ -169,7 +171,7 @@ function vDone(list){
 
 function renderNav(){
   const all=[...tasks.values()];
-  const cnt={today:all.filter(t=>isToday(t)||isOver(t)).length,up:all.filter(t=>t.status!=='done'&&t.due&&diff(t.due)>=0&&diff(t.due)<7).length,all:all.filter(t=>t.status!=='done').length};
+  const cnt={today:all.filter(t=>isToday(t)||isOver(t)).length,up:all.filter(t=>t.status!=='done'&&t.due&&diff(t.due)>=0&&diff(t.due)<7).length,all:all.filter(t=>t.status!=='done').length,slack:slNew().length};
   const ov=all.filter(isOver).length;
   $('nm').innerHTML=VIEWS.map(([k,n,ic])=>`<button class="nv" type="button" data-v="${k}" aria-current="${view===k}">${ic}<span>${n}</span>${k==='gcal'?(gst.connected?`<em class="${gst.lastError?'o':''}">${gst.lastError?'오류':'연결됨'}</em>`:''):cnt[k]?`<em class="${k==='today'&&ov?'o':''}">${cnt[k]}</em>`:''}</button>`).join('');
   const L=[...new Set(all.flatMap(t=>t.labels||[]))].sort((a,b)=>a.localeCompare(b,'ko'));
@@ -178,12 +180,14 @@ function renderNav(){
 function render(){
   renderNav();
   const lab=view.startsWith('L:')?view.slice(2):null;
-  const titles={gcal:'구글 캘린더',today:'오늘',up:'다가오는',month:`${mY}년 ${mM+1}월`,all:'전체',year:'연간',done:'완료 기록'};
+  const titles={slack:'슬랙',gcal:'구글 캘린더',today:'오늘',up:'다가오는',month:`${mY}년 ${mM+1}월`,all:'전체',year:'연간',done:'완료 기록'};
   $('vt').textContent=lab?'#'+lab:titles[view];
   $('vs').textContent=view==='today'?long(today()):view==='up'?'앞으로 7일':view==='year'?'한 해의 반복 일정과 완료 기록':view==='month'?'날짜 칸을 누르면 그 날짜로 바로 입력해요':'';
-  $('qa').style.display=$('pv').style.display=view==='done'||view==='year'||view==='gcal'?'none':'';
+  $('qa').style.display=$('pv').style.display=view==='done'||view==='year'||view==='gcal'||view==='slack'?'none':'';
+  $('cpd').style.display=view==='today'?'':'none';
   if(view==='gcal'){if(!$('gcform'))$('list').innerHTML=vGcal();updGcal();return}
   if(!ready)return;
+  if(view==='slack'){if(sst.connected||!$('slform'))$('list').innerHTML=vSlack();return}
   const list=[...tasks.values()].filter(match);
   $('list').innerHTML=view==='today'?vToday(list):view==='up'?vUp(list):view==='year'?vYear(list):view==='month'?vMonth(list):view==='done'?vDone(list):vAll(list,lab)}
 
@@ -269,9 +273,11 @@ $('ecl').onclick=closeEd;
 $('qa').onsubmit=e=>{e.preventDefault();addQuick()};
 $('q').addEventListener('input',preview);
 $('s').addEventListener('input',()=>{if(q()&&(view==='today'||view==='up'))view='all';render()});
-$('side').onclick=e=>{const b=e.target.closest('.nv');if(!b)return;view=b.dataset.v;if(edId)$('dp').classList.remove('on'),edId=null;render();$('mainwrap').scrollIntoView?.({block:'start'})};
+$('side').onclick=e=>{const b=e.target.closest('.nv');if(!b)return;view=b.dataset.v;if(view==='slack')slLoad();if(edId)$('dp').classList.remove('on'),edId=null;render();$('mainwrap').scrollIntoView?.({block:'start'})};
 $('list').onclick=e=>{
   const t=e.target;
+  if(t.closest('a'))return;
+  {const b=t.closest('[data-sl]');if(b){slAct(b);return}}
   if(t.closest('#mp')){if(--mM<0){mM=11;mY--}render();return}if(t.closest('#mn')){if(++mM>11){mM=0;mY++}render();return}if(t.closest('#mt')){mY=new Date().getFullYear();mM=new Date().getMonth();render();return}
   {const c=t.closest('.cd');if(c&&!t.closest('[data-id]')){$('q').value=c.dataset.d+' ';preview();$('q').focus();return}}
   if(t.closest('#yp')){year--;render();return}if(t.closest('#yn')){year++;render();return}
@@ -300,6 +306,42 @@ $('exp').onclick=async()=>{const a=[...tasks.values()].map(clone);try{await navi
 $('imp').onclick=()=>{let a;try{a=JSON.parse($('ij').value)}catch(e){toast('JSON 형식이 아니에요');return}importArr(a);$('ij').value=''};
 $('impf').onclick=async()=>{const raw=await window.api.importFile();if(raw==null)return;try{importArr(JSON.parse(raw))}catch(e){toast('JSON 형식이 아니에요')}};
 $('odir').onclick=()=>window.api.openDataDir();
+
+/* ---- slack ---- */
+let sst={},slBox=[],slBusy=false,slErr='';
+const errMsg=e=>String(e&&e.message||e).replace(/^Error invoking remote method '[^']+': (Error: )?/,'');
+const slNew=()=>{const have=new Set([...tasks.values()].map(t=>t.sourceUrl).filter(Boolean));return slBox.filter(m=>!have.has(m.url))};
+function vSlack(){
+  if(!sst.connected)return`<form id="slform" class="gc" autocomplete="off"><div class="gstep"><div><div class="gt">슬랙 연결</div><label for="sltok">사용자 토큰 (search:read 권한)</label><input id="sltok" type="password" placeholder="xoxp-…" spellcheck="false"><div class="row2"><button class="btn pri" type="button" data-sl="connect">연결</button></div></div></div></form>`;
+  const L=slNew();
+  return`<div class="row2"><button class="btn" type="button" data-sl="load"${slBusy?' disabled':''}>${slBusy?'불러오는 중…':'새로고침'}</button><button class="btn" type="button" id="sldis" data-sl="disconnect">연결 해제</button></div>`+
+  (slErr?`<div class="msg">${esc(slErr)}</div>`:L.length?L.map(m=>{const d=new Date(m.at);return`<div class="sm"><div class="bd"><div class="tt">${esc(m.text)}</div><div class="mt"><i>${esc(m.from)}</i><i>${d.getMonth()+1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}</i><a href="${esc(m.url)}" target="_blank" rel="noopener">원문</a></div></div><button class="btn pri" type="button" data-sl="add" data-u="${esc(m.url)}">추가</button><button class="btn" type="button" data-sl="skip" data-u="${esc(m.url)}">제외</button></div>`}).join(''):slBusy?'':'<div class="msg">최근 3일 안에 새로 받은 메시지가 없어요.</div>')}
+async function slLoad(){
+  if(!sst.connected||slBusy)return;slBusy=true;slErr='';if(view==='slack')render();
+  try{slBox=await window.api.slack.inbox()}catch(e){slErr=errMsg(e)}
+  slBusy=false;if(view==='slack')render();else renderNav()}
+async function slAct(b){
+  const a=b.dataset.sl,s=window.api.slack,m=slBox.find(x=>x.url===b.dataset.u);
+  if(a==='load'){slLoad();return}
+  if(a==='disconnect'&&!b.classList.contains('arm')){b.classList.add('arm');b.textContent='한 번 더 누르면 해제';return}
+  b.disabled=true;
+  try{
+    if(a==='connect'){sst=await s.connect($('sltok').value);render();slLoad()}
+    else if(a==='disconnect'){sst=await s.disconnect();slBox=[];slErr='';render()}
+    else if(a==='skip'){await s.skip(m.url);slBox=slBox.filter(x=>x!==m);render()}
+    else if(a==='add'&&!readOnly){const now=nowISO(),id=newId();
+      await put(id,{title:m.text,notes:'',due:today(),rrule:'',status:'todo',priority:4,labels:[],assignee:'',myDay:null,history:[],project:'총무',source:'slack',sourceUrl:m.url,externalId:'',createdAt:now,updatedAt:now});
+      toast('오늘 할 일에 추가했어요',()=>del(id))}
+    else if(a==='add')toast('파일을 읽지 못한 상태라 저장하지 않았어요');
+  }catch(e){toast(errMsg(e))}
+  b.disabled=false}
+
+/* ---- 오늘 투두 복사 ---- */
+function dailyText(){
+  const T=today(),all=[...tasks.values()],part=(h,a)=>a.length?`[${h}]\n`+a.map(t=>'- '+t.title).join('\n'):'';
+  const dn=all.filter(t=>t.rrule?(t.history||[]).some(h=>h.doneAt===T&&!h.skipped):t.status==='done'&&t.doneAt===T);
+  return[part('완료',dn),part('진행',all.filter(t=>isOver(t)||isToday(t)).sort(sortT))].filter(Boolean).join('\n\n')}
+$('cpd').onclick=async()=>{const s=dailyText();if(!s){toast('복사할 할 일이 없어요');return}try{await navigator.clipboard.writeText(s);toast('복사했어요')}catch(e){toast('복사하지 못했어요')}};
 
 /* ---- google calendar ---- */
 let gst={};
@@ -331,7 +373,7 @@ async function gcAct(id){
     else if(id==='gcsync'){gst=await g.sync();toast(gst.lastError?'동기화 중 문제가 있었어요':'동기화했어요');}
     else if(id==='gcopen'){await g.open()}
     else if(id==='gcdis'){const b=$('gcdis');if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='한 번 더 누르면 해제';return}gst=await g.disconnect();b.classList.remove('arm');b.textContent='연결 해제';toast('연결을 해제했어요. 캘린더의 일정은 남아 있어요')}
-  }catch(e){toast(String(e&&e.message||e).replace(/^Error invoking remote method '[^']+': (Error: )?/,''))}
+  }catch(e){toast(errMsg(e))}
   renderNav();updGcal()}
 
 /* ---- boot ---- */
@@ -345,6 +387,7 @@ render();
   window.api.onExternal(x=>{setData(x);if(!x.error){render();toast('데이터 파일이 바뀌어 다시 불러왔어요')}});
   window.api.onUpdate(u=>{if(u.state==='ready')toast(`새 버전 ${u.version} 준비됨`,()=>window.api.installUpdate(),'재시작해서 업데이트')});
   if(window.api.gcal){gst=await window.api.gcal.status();window.api.gcal.onStatus(s=>{gst=s;renderNav();updGcal()});renderNav()}
+  if(window.api.slack){sst=await window.api.slack.status();slLoad()}
   const inf=await window.api.info();if(inf.acrylic)document.documentElement.classList.add('acrylic');$('dpath').textContent=inf.dataFile;$('ver').textContent=`버전 ${inf.version} · 창 열기/숨기기 ${inf.hotkey.replace('Control','Ctrl')}`;
 })();
 }

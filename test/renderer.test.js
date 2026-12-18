@@ -5,6 +5,8 @@ const dir = path.join(__dirname, '..', 'src', 'renderer');
 const html = fs.readFileSync(path.join(dir, 'index.html'), 'utf8')
   .replace('<script src="app.js"></script>', '<script>' + fs.readFileSync(path.join(dir, 'app.js'), 'utf8') + '</script>')
   .replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, '');
+const SL = 'https://example.slack.com/archives/D1/p', box = [1, 2].map(n => ({ text: n === 1 ? '자리세팅 <b>부탁</b>' : '광고 메시지', from: 'lee', url: SL + n, at: new Date().toISOString() }));
+let copied = '', skipped = [];
 let file = { version: 1, tasks: [] }, ext, saves = 0;
 const errors = [];
 const dom = new JSDOM(html, {
@@ -15,9 +17,10 @@ const dom = new JSDOM(html, {
       save: async t => { file = { version: 1, tasks: t }; saves++; return true; },
       info: async () => ({ version: '0.0.0-test', dataFile: '/tmp/tasks.json', hotkey: 'Control+Alt+T' }),
       openDataDir: async () => {}, importFile: async () => null, installUpdate: async () => {},
-      onExternal: cb => { ext = cb; }, onUpdate: () => {}
+      onExternal: cb => { ext = cb; }, onUpdate: () => {},
+      slack: { status: async () => ({ connected: false }), connect: async t => { if (t !== 'xoxp-1') throw new Error('토큰 오류'); return { connected: true }; }, disconnect: async () => ({ connected: false }), inbox: async () => box, skip: async u => { skipped.push(u); } }
     };
-    w.navigator.clipboard = { writeText: async () => {} };
+    w.navigator.clipboard = { writeText: async s => { copied = s; } };
     w.addEventListener('error', e => errors.push(e.message));
   }
 });
@@ -59,6 +62,22 @@ const add = async s => { $('q').value = s; $('qa').dispatchEvent(new w.Event('su
   // 구글 캘린더 화면
   w.document.querySelector('.nv[data-v="gcal"]').click();
   assert.ok($('gcform') && $('gcid'), '캘린더 설정 화면');
+  // 슬랙: 연결 → 추가/제외
+  const sl = s => w.document.querySelector(`[data-sl="${s}"]`);
+  w.document.querySelector('.nv[data-v="slack"]').click();
+  $('sltok').value = 'bad'; sl('connect').click(); await sleep(20);
+  assert.ok($('slform') && $('tm').textContent.includes('토큰 오류'), '연결 실패 안내');
+  $('sltok').value = 'xoxp-1'; sl('connect').click(); await sleep(20);
+  assert.ok($('list').textContent.includes('<b>부탁</b>') && !$('list').querySelector('.tt b'), '메시지 표시·이스케이프');
+  sl('add').click(); await sleep(20);
+  const st = file.tasks.find(t => t.sourceUrl === SL + 1);
+  assert.ok(st && st.source === 'slack' && st.due, '슬랙 메시지 → 할 일');
+  assert.ok(!$('list').textContent.includes('자리세팅'), '추가한 메시지는 목록에서 빠짐');
+  sl('skip').click(); await sleep(20);
+  assert.deepStrictEqual(skipped, [SL + 2]);
+  // 오늘 투두 복사
+  w.document.querySelector('.nv[data-v="today"]').click(); $('cpd').click(); await sleep(20);
+  assert.ok(/\[완료\][^[]*비품 점검[^[]*\[진행\][^[]*자리세팅/.test(copied), '투두 복사: ' + copied);
   // 상세 패널
   w.document.querySelector('.nv[data-v="all"]').click();
   w.document.querySelector('.row .bd').click();

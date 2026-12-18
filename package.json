@@ -1,7 +1,7 @@
 {
   "name": "abter-todo",
   "productName": "ABTER Todo",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "총무·반복 업무용 가벼운 데스크톱 투두 (ABTER HUB 시제품)",
   "main": "src/main.js",
   "author": "ABT 경영지원팀",
@@ -11,7 +11,7 @@
   "scripts": {
     "postinstall": "node scripts/icons.js",
     "start": "electron .",
-    "test": "node test/renderer.test.js && node test/gcal.test.js && node test/gcal-timeout.test.js",
+    "test": "node test/renderer.test.js && node test/gcal.test.js && node test/gcal-timeout.test.js && node test/slack.test.js",
     "dist": "electron-builder --win --publish never",
     "release": "electron-builder --win --publish always"
   },

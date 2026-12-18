@@ -26,7 +26,8 @@
 | `myDay` | `YYYY-MM-DD` \| null | 이 날짜의 "오늘 할 일"에 직접 추가된 경우 |
 | `history` | `{due, doneAt, skipped?}[]` | 완료·건너뜀 기록(최근 40개) |
 | `project` | string | 기본 `총무` |
-| `source` | string | `local`, `import`, `인수인계서` 등 |
+| `source` | string | `local`, `import`, `google`, `slack`, `인수인계서` 등 |
+| `sourceUrl` | string | 슬랙에서 가져온 경우 원문 링크 |
 | `externalId` | string | 나중에 옮길 협업툴의 이슈 번호 |
 | `createdAt`, `updatedAt` | ISO 8601 | |
 | `doneAt` | `YYYY-MM-DD` | 반복 아닌 업무를 끝낸 날 |

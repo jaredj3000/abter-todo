@@ -9,6 +9,8 @@
 - **트레이 상주**, `Ctrl+Alt+T`로 창 열기/숨기기, 윈도우 시작 시 실행, 항상 위
 - **아침 알림**: 9시 이후 처음 켜졌을 때 오늘 할 일·지난 일정 개수
 - **로컬 파일 저장**: `문서\ABTER Todo\tasks.json`. 밖에서 고치면 바로 반영(AI 에이전트용, `AGENTS.md` 참고). 하루 한 번 `backups\`에 사본
+- **슬랙에서 가져오기**: 최근 3일간 나에게 온 DM·멘션 중 고른 것만 할 일로 추가. 사용자 토큰(`search:read`)이 필요하고 읽기만 한다. 토큰은 이 PC에 암호화해 저장
+- **투두 복사**: 오늘 화면에서 완료·진행 목록을 텍스트로 복사
 - **자동 업데이트**: GitHub Releases에 새 버전이 올라오면 받아서 재시작 시 적용
 
 ## 설치
@@ -32,6 +34,7 @@ git push --follow-tags   # GitHub Actions가 설치파일을 만들어 Releases�
 ## 구조
 ```
 src/main.js            메인 프로세스: 창, 트레이, 단축키, 파일 저장·감시, 업데이트, 알림
+src/slack.js           슬랙 메시지 조회, 토큰 저장
 src/preload.js         렌더러에 노출하는 API (load/save/onExternal …)
 src/renderer/          화면 (index.html, app.js)
 scripts/icons.js       앱 아이콘을 코드로 생성 (npm install 시 자동)

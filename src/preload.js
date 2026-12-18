@@ -9,6 +9,13 @@ contextBridge.exposeInMainWorld('api', {
   installUpdate: () => ipcRenderer.invoke('update:install'),
   onExternal: cb => ipcRenderer.on('data:external', (_e, d) => cb(d)),
   onUpdate: cb => ipcRenderer.on('update', (_e, d) => cb(d)),
+  slack: {
+    status: () => ipcRenderer.invoke('slack:status'),
+    connect: token => ipcRenderer.invoke('slack:connect', token),
+    disconnect: () => ipcRenderer.invoke('slack:disconnect'),
+    inbox: () => ipcRenderer.invoke('slack:inbox'),
+    skip: url => ipcRenderer.invoke('slack:skip', url)
+  },
   gcal: {
     status: () => ipcRenderer.invoke('gcal:status'),
     setClient: (id, secret) => ipcRenderer.invoke('gcal:setClient', id, secret),
