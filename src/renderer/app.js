@@ -33,6 +33,7 @@ const I={
   chev:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
   chk:'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>',
   note:'<svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6"/></svg>',
+  gc:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M9 15.5a3 3 0 015-1.5l1 1M15 13v2h-2"/></svg>',
   usr:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>'};
 
 /* ---- quick-add parser ---- */
@@ -76,7 +77,7 @@ function parseQuick(raw){
 /* ---- state ---- */
 let db=true,tasks=new Map(),view='today',year=new Date().getFullYear(),mY=new Date().getFullYear(),mM=new Date().getMonth(),ready=false,edId=null,showDone=true,busy=new Set(),edMy=false;
 const PC={1:'var(--ro)',2:'var(--or)',3:'var(--ac)',4:'var(--gy)'};
-const VIEWS=[['today','오늘',I.sun],['up','다가오는',I.up],['month','월간',I.cal],['all','전체',I.all],['year','연간',I.yr],['done','완료 기록',I.done]];
+const VIEWS=[['today','오늘',I.sun],['up','다가오는',I.up],['month','월간',I.cal],['all','전체',I.all],['year','연간',I.yr],['done','완료 기록',I.done],['gcal','구글 캘린더',I.gc]];
 const sortT=(a,b)=>(a.due||'9999')<(b.due||'9999')?-1:(a.due||'9999')>(b.due||'9999')?1:(a.priority||4)-(b.priority||4)||String(a.title).localeCompare(String(b.title),'ko');
 const q=()=>$('s').value.trim().toLowerCase();
 const match=t=>{const k=q();if(!k)return true;return[t.title,t.notes,t.assignee,...(t.labels||[])].join(' ').toLowerCase().includes(k)};
@@ -170,17 +171,18 @@ function renderNav(){
   const all=[...tasks.values()];
   const cnt={today:all.filter(t=>isToday(t)||isOver(t)).length,up:all.filter(t=>t.status!=='done'&&t.due&&diff(t.due)>=0&&diff(t.due)<7).length,all:all.filter(t=>t.status!=='done').length};
   const ov=all.filter(isOver).length;
-  $('nm').innerHTML=VIEWS.map(([k,n,ic])=>`<button class="nv" type="button" data-v="${k}" aria-current="${view===k}">${ic}<span>${n}</span>${cnt[k]?`<em class="${k==='today'&&ov?'o':''}">${cnt[k]}</em>`:''}</button>`).join('');
+  $('nm').innerHTML=VIEWS.map(([k,n,ic])=>`<button class="nv" type="button" data-v="${k}" aria-current="${view===k}">${ic}<span>${n}</span>${k==='gcal'?(gst.connected?`<em class="${gst.lastError?'o':''}">${gst.lastError?'오류':'연결됨'}</em>`:''):cnt[k]?`<em class="${k==='today'&&ov?'o':''}">${cnt[k]}</em>`:''}</button>`).join('');
   const L=[...new Set(all.flatMap(t=>t.labels||[]))].sort((a,b)=>a.localeCompare(b,'ko'));
   $('nl').innerHTML=L.map(l=>{const k='L:'+l,c=all.filter(t=>t.status!=='done'&&(t.labels||[]).includes(l)).length;return`<button class="nv" type="button" data-v="${esc(k)}" aria-current="${view===k}">${I.tag}<span>${esc(l)}</span>${c?`<em>${c}</em>`:''}</button>`}).join('')}
 
 function render(){
   renderNav();
   const lab=view.startsWith('L:')?view.slice(2):null;
-  const titles={today:'오늘',up:'다가오는',month:`${mY}년 ${mM+1}월`,all:'전체',year:'연간',done:'완료 기록'};
+  const titles={gcal:'구글 캘린더',today:'오늘',up:'다가오는',month:`${mY}년 ${mM+1}월`,all:'전체',year:'연간',done:'완료 기록'};
   $('vt').textContent=lab?'#'+lab:titles[view];
   $('vs').textContent=view==='today'?long(today()):view==='up'?'앞으로 7일':view==='year'?'한 해의 반복 일정과 완료 기록':view==='month'?'날짜 칸을 누르면 그 날짜로 바로 입력해요':'';
-  $('qa').style.display=$('pv').style.display=view==='done'||view==='year'?'none':'';
+  $('qa').style.display=$('pv').style.display=view==='done'||view==='year'||view==='gcal'?'none':'';
+  if(view==='gcal'){if(!$('gcform'))$('list').innerHTML=vGcal();updGcal();return}
   if(!ready)return;
   const list=[...tasks.values()].filter(match);
   $('list').innerHTML=view==='today'?vToday(list):view==='up'?vUp(list):view==='year'?vYear(list):view==='month'?vMonth(list):view==='done'?vDone(list):vAll(list,lab)}
@@ -273,6 +275,7 @@ $('list').onclick=e=>{
   if(t.closest('#mp')){if(--mM<0){mM=11;mY--}render();return}if(t.closest('#mn')){if(++mM>11){mM=0;mY++}render();return}if(t.closest('#mt')){mY=new Date().getFullYear();mM=new Date().getMonth();render();return}
   {const c=t.closest('.cd');if(c&&!t.closest('[data-id]')){$('q').value=c.dataset.d+' ';preview();$('q').focus();return}}
   if(t.closest('#yp')){year--;render();return}if(t.closest('#yn')){year++;render();return}
+  {const b=t.closest('#gcform button');if(b){gcAct(b.id);return}}
   if(t.closest('#resched')){resched();return}
   if(t.closest('#tgd')){showDone=!showDone;render();return}
   const r=t.closest('[data-id]');if(!r)return;
@@ -298,6 +301,39 @@ $('imp').onclick=()=>{let a;try{a=JSON.parse($('ij').value)}catch(e){toast('JSON
 $('impf').onclick=async()=>{const raw=await window.api.importFile();if(raw==null)return;try{importArr(JSON.parse(raw))}catch(e){toast('JSON 형식이 아니에요')}};
 $('odir').onclick=()=>window.api.openDataDir();
 
+/* ---- google calendar ---- */
+let gst={};
+function vGcal(){return`<form id="gcform" class="gc" autocomplete="off">
+<p class="lead">기한이 있는 할 일을 구글 캘린더의 <b>ABTER 총무</b> 캘린더에 올리고, 5분마다 양쪽 변경을 맞춰요. 캘린더에서 고친 제목·날짜·메모·반복은 앱에도 반영되고, 캘린더에서 새로 만든 일정은 할 일로 들어와요. 앱이 만든 캘린더만 다루고 개인 일정은 보지 않아요.</p>
+<div class="gstep"><b>1</b><div><div class="gt">앱 등록 정보</div><div class="gd">구글 클라우드에서 만든 OAuth 클라이언트(데스크톱 앱)의 ID와 보안 비밀번호예요. 이 PC에만 저장돼요.</div>
+<label for="gcid">클라이언트 ID</label><input id="gcid" placeholder="xxxx.apps.googleusercontent.com" spellcheck="false">
+<label for="gcsec">클라이언트 보안 비밀번호</label><input id="gcsec" type="password" placeholder="GOCSPX-…" spellcheck="false">
+<div class="row2"><button class="btn" type="button" id="gcsave">저장</button><span class="mu" id="gcsaved"></span></div></div></div>
+<div class="gstep"><b>2</b><div><div class="gt">구글 계정 연결</div><div class="gd">브라우저에서 회사 구글 계정으로 로그인하고 허용을 누르면 돼요.</div>
+<div class="row2"><button class="btn pri" type="button" id="gcconn">구글 계정 연결</button></div></div></div>
+<div class="gstep"><b>3</b><div><div class="gt">동기화</div><div class="gd" id="gcst">—</div>
+<div class="row2"><button class="btn" type="button" id="gcsync">지금 동기화</button><button class="btn" type="button" id="gcopen">구글 캘린더 열기</button><button class="btn" type="button" id="gcdis">연결 해제</button></div></div></div>
+</form>`}
+function updGcal(){
+  if(!$('gcform'))return;const s=gst;
+  if(s.hasClient&&!$('gcid').value&&document.activeElement!==$('gcid'))$('gcsaved').textContent='저장된 등록 정보가 있어요';
+  $('gcconn').textContent=s.connected?'다시 연결':'구글 계정 연결';
+  $('gcconn').disabled=!s.hasClient;
+  ['gcsync','gcdis'].forEach(i=>$(i).disabled=!s.connected||s.syncing);$('gcopen').disabled=!s.calendarId;
+  const t=s.lastSync?new Date(s.lastSync):null;
+  $('gcst').textContent=!s.hasClient?'1단계 등록 정보를 먼저 저장해 주세요.':!s.connected?'아직 연결되지 않았어요.':s.syncing?'동기화하는 중…':(s.lastError?'문제: '+s.lastError:'정상')+(t?` · 마지막 동기화 ${t.getMonth()+1}/${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}`:'');
+  $('gcst').className='gd'+(s.lastError?' err':'');}
+async function gcAct(id){
+  const g=window.api.gcal;if(!g)return;
+  try{
+    if(id==='gcsave'){const a=$('gcid').value.trim(),b=$('gcsec').value.trim();if(!a||!b){toast('ID와 보안 비밀번호를 모두 넣어 주세요');return}gst=await g.setClient(a,b);$('gcid').value='';$('gcsec').value='';$('gcsaved').textContent='저장했어요';}
+    else if(id==='gcconn'){toast('브라우저에서 구글 로그인을 마쳐 주세요');gst=await g.connect();toast('구글 계정을 연결했어요');}
+    else if(id==='gcsync'){gst=await g.sync();toast(gst.lastError?'동기화 중 문제가 있었어요':'동기화했어요');}
+    else if(id==='gcopen'){await g.open()}
+    else if(id==='gcdis'){const b=$('gcdis');if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='한 번 더 누르면 해제';return}gst=await g.disconnect();b.classList.remove('arm');b.textContent='연결 해제';toast('연결을 해제했어요. 캘린더의 일정은 남아 있어요')}
+  }catch(e){toast(String(e&&e.message||e).replace(/^Error invoking remote method '[^']+': (Error: )?/,''))}
+  renderNav();updGcal()}
+
 /* ---- boot ---- */
 function setData(d){
   readOnly=!!d.error;
@@ -308,6 +344,7 @@ render();
   const d=await window.api.load();setData(d);ready=true;if(!d.error)render();else renderNav();
   window.api.onExternal(x=>{setData(x);if(!x.error){render();toast('데이터 파일이 바뀌어 다시 불러왔어요')}});
   window.api.onUpdate(u=>{if(u.state==='ready')toast(`새 버전 ${u.version} 준비됨`,()=>window.api.installUpdate(),'재시작해서 업데이트')});
+  if(window.api.gcal){gst=await window.api.gcal.status();window.api.gcal.onStatus(s=>{gst=s;renderNav();updGcal()});renderNav()}
   const inf=await window.api.info();if(inf.acrylic)document.documentElement.classList.add('acrylic');$('dpath').textContent=inf.dataFile;$('ver').textContent=`버전 ${inf.version} · 창 열기/숨기기 ${inf.hotkey.replace('Control','Ctrl')}`;
 })();
 }
