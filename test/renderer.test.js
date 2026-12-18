@@ -56,6 +56,9 @@ const add = async s => { $('q').value = s; $('qa').dispatchEvent(new w.Event('su
   w.document.querySelector('.cd.td').click();
   assert.ok(/^\d{4}-\d{2}-\d{2} $/.test($('q').value), '날짜 입력');
   $('q').value='';
+  // 구글 캘린더 화면
+  w.document.querySelector('.nv[data-v="gcal"]').click();
+  assert.ok($('gcform') && $('gcid'), '캘린더 설정 화면');
   // 상세 패널
   w.document.querySelector('.nv[data-v="all"]').click();
   w.document.querySelector('.row .bd').click();

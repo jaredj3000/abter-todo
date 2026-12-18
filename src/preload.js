@@ -8,5 +8,14 @@ contextBridge.exposeInMainWorld('api', {
   importFile: () => ipcRenderer.invoke('app:importFile'),
   installUpdate: () => ipcRenderer.invoke('update:install'),
   onExternal: cb => ipcRenderer.on('data:external', (_e, d) => cb(d)),
-  onUpdate: cb => ipcRenderer.on('update', (_e, d) => cb(d))
+  onUpdate: cb => ipcRenderer.on('update', (_e, d) => cb(d)),
+  gcal: {
+    status: () => ipcRenderer.invoke('gcal:status'),
+    setClient: (id, secret) => ipcRenderer.invoke('gcal:setClient', id, secret),
+    connect: () => ipcRenderer.invoke('gcal:connect'),
+    sync: () => ipcRenderer.invoke('gcal:sync'),
+    disconnect: () => ipcRenderer.invoke('gcal:disconnect'),
+    open: () => ipcRenderer.invoke('gcal:open'),
+    onStatus: cb => ipcRenderer.on('gcal:status', (_e, d) => cb(d))
+  }
 });
