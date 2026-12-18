@@ -5,10 +5,12 @@ contextBridge.exposeInMainWorld('api', {
   save: tasks => ipcRenderer.invoke('data:save', tasks),
   info: () => ipcRenderer.invoke('app:info'),
   openDataDir: () => ipcRenderer.invoke('app:openDataDir'),
+  openPath: p => ipcRenderer.invoke('app:openPath', p),
   importFile: () => ipcRenderer.invoke('app:importFile'),
   installUpdate: () => ipcRenderer.invoke('update:install'),
   checkUpdate: () => ipcRenderer.invoke('update:check'),
   onExternal: cb => ipcRenderer.on('data:external', (_e, d) => cb(d)),
+  onOpenTask: cb => ipcRenderer.on('task:open', (_e, id) => cb(id)),
   onUpdate: cb => ipcRenderer.on('update', (_e, d) => cb(d)),
   slack: {
     status: () => ipcRenderer.invoke('slack:status'),

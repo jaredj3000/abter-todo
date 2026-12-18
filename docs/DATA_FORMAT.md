@@ -20,6 +20,11 @@
 | `due` | `YYYY-MM-DD` \| null | 다음 기한. 반복 업무는 **다음 회차 날짜** |
 | `rrule` | string | 반복 규칙(RFC 5545 부분집합). 없으면 `""` |
 | `status` | `todo` \| `done` | 반복 업무는 완료해도 `todo`로 남고 `due`가 다음 회차로 넘어간다 |
+| `remindAt` | `HH:MM` | 알림 시각. `due`나 `myDay`가 오늘인 날 그 시각에 알림. 없으면 필드를 두지 않는다 |
+| `stage` | `doing` \| `waiting` | 진행 상태(진행 중·대기). 할 일 상태면 필드를 두지 않는다. 완료하면 지운다 |
+| `stageAt` | `YYYY-MM-DD` | `stage`를 바꾼 날 |
+| `subtasks` | `{id, title, done}[]` | 하위 항목. 반복 업무는 완료할 때 전부 `done: false`로 되돌린다 |
+| `links` | `{title, url}[]` | 관련 링크. `url`은 `http(s)://` 주소나 파일·폴더 전체 경로 |
 | `priority` | 1–4 | 1 긴급, 2 높음, 3 보통, 4 없음 |
 | `labels` | string[] | 라벨(법인명, `수시` 등) |
 | `assignee` | string | 담당 |

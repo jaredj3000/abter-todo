@@ -4,6 +4,7 @@
 const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, shell, dialog, Notification, nativeImage, nativeTheme, safeStorage } = require('electron');
 const { createGcal } = require('./gcal');
 const { createSlack } = require('./slack');
+const { dueReminders, keyOf } = require('./remind');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -100,7 +101,7 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
   win.once('ready-to-show', () => { if (!process.argv.includes('--hidden')) win.show(); });
   win.on('close', e => { if (!quitting) { e.preventDefault(); win.hide(); } });
-  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', e => e.preventDefault());
 }
 function toggleWindow() {
@@ -159,6 +160,25 @@ function notifyToday() {
   n.show();
 }
 
+/* ---------- 알림 시간 ---------- */
+function notifyReminders() {
+  const now = new Date(), today = ymd(now);
+  if (!settings.reminded || settings.reminded.date !== today) settings.reminded = { date: today, keys: [] };
+  const d = readData();
+  if (d.error) return;
+  const list = dueReminders(d.tasks, now, settings.reminded.keys);
+  if (!list.length) return;
+  settings.reminded.keys.push(...list.map(keyOf)); saveSettings();
+  if (!Notification.isSupported()) return;
+  const show = (title, body, id) => {
+    const n = new Notification({ title, body });
+    n.on('click', () => { win.show(); win.focus(); if (id) win.webContents.send('task:open', id); });
+    n.show();
+  };
+  if (list.length > 3) show('ABTER Todo', `알림 ${list.length}개 · ${list.slice(0, 3).map(t => t.title).join(', ')} 외`);
+  else list.forEach(t => show(t.title, `${t.remindAt} 알림`, t.id));
+}
+
 /* ---------- auto update (GitHub Releases) ---------- */
 let updater = null;
 function setupUpdater() {
@@ -213,6 +233,16 @@ ipcMain.handle('slack:inbox', () => slack.inbox());
 ipcMain.handle('slack:skip', (_e, url) => slack.skip(url));
 ipcMain.handle('app:info', () => ({ version: app.getVersion(), dataFile: dataFile(), hotkey: HOTKEY, acrylic: ACRYLIC }));
 ipcMain.handle('app:openDataDir', () => shell.openPath(settings.dataDir));
+// 할 일에 붙인 파일·폴더 경로 열기. 폴더와 문서 파일만 바로 열고, 그 밖의 파일은 탐색기에서 위치만 보여준다.
+const OPEN_EXT = new Set(['.xlsx', '.xls', '.csv', '.docx', '.doc', '.pptx', '.ppt', '.pdf', '.hwp', '.hwpx', '.txt', '.md', '.png', '.jpg', '.jpeg']);
+ipcMain.handle('app:openPath', async (_e, p) => {
+  if (typeof p !== 'string' || !path.isAbsolute(p)) throw new Error('전체 경로가 아니에요');
+  let st;
+  try { st = await fs.promises.stat(p); } catch { throw new Error('경로를 찾지 못했어요'); }
+  if (st.isDirectory() || OPEN_EXT.has(path.extname(p).toLowerCase())) { const err = await shell.openPath(p); if (err) throw new Error(err); }
+  else shell.showItemInFolder(p);
+  return true;
+});
 ipcMain.handle('app:importFile', async () => {
   const r = await dialog.showOpenDialog(win, { title: '가져올 JSON 선택', filters: [{ name: 'JSON', extensions: ['json'] }], properties: ['openFile'] });
   if (r.canceled || !r.filePaths[0]) return null;
@@ -245,6 +275,8 @@ else {
     setupUpdater();
     setTimeout(notifyToday, 5000);
     setInterval(notifyToday, 15 * 60 * 1000);
+    setTimeout(notifyReminders, 8000);
+    setInterval(notifyReminders, 30 * 1000);
   });
   app.on('before-quit', () => { quitting = true; });
   app.on('will-quit', () => globalShortcut.unregisterAll());
