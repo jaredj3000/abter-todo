@@ -1,0 +1,210 @@
+// ABTER Todo — main process
+// 데이터는 로컬 JSON 한 파일(기본: 문서\ABTER Todo\tasks.json).
+// 앱 밖(Claude, GE 에이전트, 사람)이 이 파일을 고치면 감지해서 화면에 반영한다.
+const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, shell, dialog, Notification, nativeImage } = require('electron');
+const path = require('path');
+const fs = require('fs');
+
+const isDev = !app.isPackaged;
+const HOTKEY = 'Control+Alt+T';
+let win = null, tray = null, quitting = false;
+let lastWritten = '';
+let settings = {};
+
+/* ---------- settings ---------- */
+const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
+function loadSettings() {
+  const def = { dataDir: path.join(app.getPath('documents'), 'ABTER Todo'), alwaysOnTop: false, notifyHour: 9, lastNotified: '' };
+  try { settings = { ...def, ...JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) }; } catch { settings = def; }
+}
+function saveSettings() {
+  try { fs.mkdirSync(path.dirname(settingsFile()), { recursive: true }); fs.writeFileSync(settingsFile(), JSON.stringify(settings, null, 2)); } catch (e) { console.error(e); }
+}
+
+/* ---------- data file ---------- */
+const dataFile = () => path.join(settings.dataDir, 'tasks.json');
+const EMPTY = { version: 1, tasks: [] };
+
+function readData() {
+  try {
+    const raw = fs.readFileSync(dataFile(), 'utf8');
+    const d = JSON.parse(raw);
+    if (Array.isArray(d)) return { version: 1, tasks: d };
+    if (!d || !Array.isArray(d.tasks)) throw new Error('tasks 배열이 없음');
+    return d;
+  } catch (e) {
+    if (e.code === 'ENOENT') { writeData(EMPTY); return EMPTY; }
+    return { ...EMPTY, error: String(e.message || e) };
+  }
+}
+
+function backup() {
+  try {
+    const dir = path.join(settings.dataDir, 'backups');
+    fs.mkdirSync(dir, { recursive: true });
+    const d = new Date();
+    const name = `tasks-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+    const target = path.join(dir, name);
+    if (!fs.existsSync(target) && fs.existsSync(dataFile())) fs.copyFileSync(dataFile(), target);
+    const files = fs.readdirSync(dir).filter(f => /^tasks-\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
+    files.slice(0, Math.max(0, files.length - 30)).forEach(f => fs.unlinkSync(path.join(dir, f)));
+  } catch (e) { console.error('backup', e); }
+}
+
+function writeData(d) {
+  fs.mkdirSync(settings.dataDir, { recursive: true });
+  backup();
+  const body = JSON.stringify({ version: 1, updatedAt: new Date().toISOString(), tasks: d.tasks || [] }, null, 1);
+  const tmp = dataFile() + '.tmp';
+  fs.writeFileSync(tmp, body, 'utf8');
+  fs.renameSync(tmp, dataFile());
+  lastWritten = body;
+}
+
+let watcher = null, watchTimer = null;
+function watchData() {
+  if (watcher) watcher.close();
+  try {
+    fs.mkdirSync(settings.dataDir, { recursive: true });
+    watcher = fs.watch(settings.dataDir, (ev, file) => {
+      if (file && file !== 'tasks.json') return;
+      clearTimeout(watchTimer);
+      watchTimer = setTimeout(() => {
+        let raw = '';
+        try { raw = fs.readFileSync(dataFile(), 'utf8'); } catch { return; }
+        if (raw === lastWritten) return;
+        lastWritten = raw;
+        win && win.webContents.send('data:external', readData());
+      }, 300);
+    });
+  } catch (e) { console.error('watch', e); }
+}
+
+/* ---------- window ---------- */
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1080, height: 760, minWidth: 380, minHeight: 480,
+    backgroundColor: '#1a0f1f', title: 'ABTER Todo',
+    icon: path.join(__dirname, '..', 'assets', 'icon.png'),
+    autoHideMenuBar: true, alwaysOnTop: !!settings.alwaysOnTop, show: false,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
+  });
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  win.once('ready-to-show', () => { if (!process.argv.includes('--hidden')) win.show(); });
+  win.on('close', e => { if (!quitting) { e.preventDefault(); win.hide(); } });
+  win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', e => e.preventDefault());
+}
+function toggleWindow() {
+  if (!win) return;
+  if (win.isVisible() && win.isFocused()) win.hide(); else { win.show(); win.focus(); }
+}
+
+/* ---------- tray ---------- */
+function buildTrayMenu() {
+  const login = app.getLoginItemSettings().openAtLogin;
+  return Menu.buildFromTemplate([
+    { label: '열기', click: () => { win.show(); win.focus(); } },
+    { type: 'separator' },
+    { label: '항상 위에 표시', type: 'checkbox', checked: !!settings.alwaysOnTop, click: m => { settings.alwaysOnTop = m.checked; win.setAlwaysOnTop(m.checked); saveSettings(); } },
+    { label: '윈도우 시작 시 실행', type: 'checkbox', checked: login, click: m => app.setLoginItemSettings({ openAtLogin: m.checked, args: ['--hidden'] }) },
+    { type: 'separator' },
+    { label: '데이터 폴더 열기', click: () => shell.openPath(settings.dataDir) },
+    { label: '데이터 폴더 바꾸기…', click: changeDataDir },
+    { label: '업데이트 확인', click: () => checkUpdates(true) },
+    { type: 'separator' },
+    { label: `버전 ${app.getVersion()}`, enabled: false },
+    { label: '종료', click: () => { quitting = true; app.quit(); } }
+  ]);
+}
+function createTray() {
+  const img = nativeImage.createFromPath(path.join(__dirname, '..', 'assets', process.platform === 'win32' ? 'tray16.png' : 'tray.png'));
+  tray = new Tray(img);
+  tray.setToolTip(`ABTER Todo (${HOTKEY.replace('Control', 'Ctrl')})`);
+  tray.setContextMenu(buildTrayMenu());
+  tray.on('click', toggleWindow);
+}
+async function changeDataDir() {
+  const r = await dialog.showOpenDialog(win, { title: '데이터 폴더 선택', defaultPath: settings.dataDir, properties: ['openDirectory', 'createDirectory'] });
+  if (r.canceled || !r.filePaths[0]) return;
+  const old = readData();
+  settings.dataDir = r.filePaths[0]; saveSettings();
+  if (!fs.existsSync(dataFile())) writeData(old);
+  watchData();
+  win.webContents.send('data:external', readData());
+  tray.setContextMenu(buildTrayMenu());
+}
+
+/* ---------- daily notification ---------- */
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+function notifyToday() {
+  const now = new Date(), today = ymd(now);
+  if (settings.lastNotified === today || now.getHours() < (settings.notifyHour ?? 9)) return;
+  const tasks = readData().tasks.filter(t => t.status !== 'done');
+  const due = tasks.filter(t => t.due === today || t.myDay === today).length;
+  const over = tasks.filter(t => t.due && t.due < today).length;
+  settings.lastNotified = today; saveSettings();
+  if (!due && !over) return;
+  if (!Notification.isSupported()) return;
+  const n = new Notification({ title: 'ABTER Todo', body: `오늘 할 일 ${due}개` + (over ? ` · 지난 일정 ${over}개` : '') });
+  n.on('click', () => { win.show(); win.focus(); });
+  n.show();
+}
+
+/* ---------- auto update (GitHub Releases) ---------- */
+let updater = null;
+function setupUpdater() {
+  if (isDev) return;
+  try { updater = require('electron-updater').autoUpdater; } catch (e) { console.error(e); return; }
+  updater.autoDownload = true;
+  updater.autoInstallOnAppQuit = true;
+  updater.on('update-available', i => win && win.webContents.send('update', { state: 'downloading', version: i.version }));
+  updater.on('update-downloaded', i => win && win.webContents.send('update', { state: 'ready', version: i.version }));
+  updater.on('error', e => console.error('updater', e));
+  checkUpdates(false);
+  setInterval(() => checkUpdates(false), 4 * 60 * 60 * 1000);
+}
+async function checkUpdates(manual) {
+  if (!updater) { if (manual) dialog.showMessageBox(win, { message: '개발 모드에서는 업데이트를 확인하지 않아요.' }); return; }
+  try {
+    const r = await updater.checkForUpdates();
+    if (manual && (!r || !r.isUpdateAvailable)) dialog.showMessageBox(win, { message: `최신 버전이에요 (${app.getVersion()}).` });
+  } catch (e) { if (manual) dialog.showMessageBox(win, { type: 'warning', message: '업데이트를 확인하지 못했어요.', detail: String(e.message || e) }); }
+}
+
+/* ---------- IPC ---------- */
+ipcMain.handle('data:load', () => readData());
+ipcMain.handle('data:save', (_e, tasks) => {
+  if (!Array.isArray(tasks)) throw new Error('tasks must be array');
+  writeData({ tasks }); return true;
+});
+ipcMain.handle('app:info', () => ({ version: app.getVersion(), dataFile: dataFile(), hotkey: HOTKEY }));
+ipcMain.handle('app:openDataDir', () => shell.openPath(settings.dataDir));
+ipcMain.handle('app:importFile', async () => {
+  const r = await dialog.showOpenDialog(win, { title: '가져올 JSON 선택', filters: [{ name: 'JSON', extensions: ['json'] }], properties: ['openFile'] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  return fs.readFileSync(r.filePaths[0], 'utf8');
+});
+ipcMain.handle('update:install', () => { if (updater) { quitting = true; updater.quitAndInstall(); } });
+
+/* ---------- lifecycle ---------- */
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', () => { if (win) { win.show(); win.focus(); } });
+  app.setAppUserModelId('com.abt.abtertodo');
+  app.whenReady().then(() => {
+    loadSettings();
+    readData();
+    try { lastWritten = fs.readFileSync(dataFile(), 'utf8'); } catch {}
+    createWindow();
+    createTray();
+    watchData();
+    globalShortcut.register(HOTKEY, toggleWindow);
+    setupUpdater();
+    setTimeout(notifyToday, 5000);
+    setInterval(notifyToday, 15 * 60 * 1000);
+  });
+  app.on('before-quit', () => { quitting = true; });
+  app.on('will-quit', () => globalShortcut.unregisterAll());
+  app.on('window-all-closed', e => e.preventDefault());
+}

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.log
+tasks.json
+backups/
+assets/*.png
+package-lock.json
