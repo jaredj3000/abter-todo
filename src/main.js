@@ -167,12 +167,17 @@ function setupUpdater() {
   updater.autoInstallOnAppQuit = true;
   updater.on('update-available', i => win && win.webContents.send('update', { state: 'downloading', version: i.version }));
   updater.on('update-downloaded', i => win && win.webContents.send('update', { state: 'ready', version: i.version }));
-  updater.on('error', e => console.error('updater', e));
+  // 오류(예: 새 릴리스 설치파일이 아직 업로드 중) 나면 5분 뒤 다시 확인
+  updater.on('error', e => { console.error('updater', e); clearTimeout(retryTimer); retryTimer = setTimeout(() => checkUpdates(false), 5 * 60 * 1000); });
   checkUpdates(false);
-  setInterval(() => checkUpdates(false), 4 * 60 * 60 * 1000);
+  setInterval(() => checkUpdates(false), 30 * 60 * 1000); // 30분마다
+  // 창을 열 때도 확인(10분에 한 번까지)
+  win && win.on('show', () => { if (Date.now() - lastCheck > 10 * 60 * 1000) checkUpdates(false); });
 }
+let retryTimer = null, lastCheck = 0;
 async function checkUpdates(manual) {
   if (!updater) { if (manual) dialog.showMessageBox(win, { message: '개발 모드에서는 업데이트를 확인하지 않아요.' }); return; }
+  lastCheck = Date.now();
   try {
     const r = await updater.checkForUpdates();
     if (manual && (!r || !r.isUpdateAvailable)) dialog.showMessageBox(win, { message: `최신 버전이에요 (${app.getVersion()}).` });
