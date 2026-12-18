@@ -218,6 +218,7 @@ ipcMain.handle('app:importFile', async () => {
   if (r.canceled || !r.filePaths[0]) return null;
   return fs.readFileSync(r.filePaths[0], 'utf8');
 });
+ipcMain.handle('update:check', () => checkUpdates(true));
 ipcMain.handle('update:install', () => { if (updater) { quitting = true; updater.quitAndInstall(); } });
 
 /* ---------- lifecycle ---------- */
