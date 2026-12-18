@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('api', {
   openDataDir: () => ipcRenderer.invoke('app:openDataDir'),
   importFile: () => ipcRenderer.invoke('app:importFile'),
   installUpdate: () => ipcRenderer.invoke('update:install'),
+  checkUpdate: () => ipcRenderer.invoke('update:check'),
   onExternal: cb => ipcRenderer.on('data:external', (_e, d) => cb(d)),
   onUpdate: cb => ipcRenderer.on('update', (_e, d) => cb(d)),
   gcal: {
