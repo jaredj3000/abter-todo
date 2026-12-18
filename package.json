@@ -1,7 +1,7 @@
 {
   "name": "abter-todo",
   "productName": "ABTER Todo",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "총무·반복 업무용 가벼운 데스크톱 투두 (ABTER HUB 시제품)",
   "main": "src/main.js",
   "author": "ABT 경영지원팀",
