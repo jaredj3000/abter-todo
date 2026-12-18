@@ -10,6 +10,32 @@ const path = require('path');
 const SCOPE = 'https://www.googleapis.com/auth/calendar.app.created';
 const API = 'https://www.googleapis.com/calendar/v3';
 const CAL_NAME = 'ABTER 총무';
+const REQ_TIMEOUT = 20000;      // 요청 하나당 최대 대기
+const SYNC_TIMEOUT = 5 * 60000; // 동기화 한 번의 최대 시간(넘으면 멈춘 것으로 보고 풀어줌)
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// 요청이 응답 없이 멈추는 경우를 막기 위해 시간 제한 + 재시도(네트워크 오류·429·5xx·사용량 초과)
+async function fetchRetry(url, opt = {}, tries = 4) {
+  for (let i = 0; ; i++) {
+    let r;
+    try {
+      const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(REQ_TIMEOUT) : undefined;
+      r = await fetch(url, { ...opt, signal });
+    } catch (e) {
+      if (i >= tries - 1) throw new Error(e && e.name === 'TimeoutError' ? '구글 응답이 없어요(시간 초과)' : '네트워크 오류: ' + (e && e.message || e));
+      await sleep(1000 * 2 ** i); continue;
+    }
+    if (r.status === 429 || r.status >= 500 || r.status === 403) {
+      if (r.status === 403) {
+        const j = await r.clone().json().catch(() => ({}));
+        const why = ((j.error && j.error.errors) || []).map(x => x.reason).join(',');
+        if (!/rateLimit|userRateLimit|quotaExceeded/i.test(why)) return r;
+      }
+      if (i < tries - 1) { await sleep(1500 * 2 ** i); continue; }
+    }
+    return r;
+  }
+}
 
 function createGcal({ userDataDir, readData, writeData, onData, openExternal, safeStorage, log = console }) {
   const stateFile = path.join(userDataDir, 'gcal.json');
@@ -33,7 +59,7 @@ function createGcal({ userDataDir, readData, writeData, onData, openExternal, sa
   }
   const status = () => ({
     hasClient: !!(st.clientId && st.clientSecret), connected: !!st.refreshToken, calendarId: st.calendarId,
-    lastSync: st.lastSync, lastError: st.lastError, syncing: !!syncing, email: st.email || ''
+    lastSync: st.lastSync, lastError: syncing ? '' : st.lastError, syncing: !!syncing, progress: st.progress || '', email: st.email || ''
   });
   const emit = () => statusCb(status());
 
@@ -77,7 +103,7 @@ function createGcal({ userDataDir, readData, writeData, onData, openExternal, sa
     });
   }
   async function tokenReq(body) {
-    const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(body) });
+    const r = await fetchRetry('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(body) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error_description || j.error || `토큰 오류 ${r.status}`);
     return j;
@@ -96,7 +122,7 @@ function createGcal({ userDataDir, readData, writeData, onData, openExternal, sa
   }
   async function api(method, url, body) {
     const tok = await access();
-    const r = await fetch(API + url, { method, headers: { Authorization: 'Bearer ' + tok, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const r = await fetchRetry(API + url, { method, headers: { Authorization: 'Bearer ' + tok, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
     if (r.status === 204) return null;
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error((j.error && j.error.message) || `캘린더 API 오류 ${r.status}`); e.status = r.status; throw e; }
@@ -216,6 +242,7 @@ function createGcal({ userDataDir, readData, writeData, onData, openExternal, sa
 
     // 2) 앱 → 캘린더
     const cal = encodeURIComponent(st.calendarId);
+    let fails = 0, done = 0; const total = tasks.length;
     for (const t of tasks) {
       try {
         if (!t.due) {
@@ -231,7 +258,8 @@ function createGcal({ userDataDir, readData, writeData, onData, openExternal, sa
           catch (e) { if (e.status === 404 || e.status === 410) { ev = await api('POST', `/calendars/${cal}/events`, toEvent(t)); } else throw e; }
           t.gcalId = ev.id; t.gcalUpdated = ev.updated; t.gcalSyncedAt = nowIso(); st.known[t.id] = ev.id; changed = true;
         }
-      } catch (e) { log.error('gcal push', t.id, e.message); st.lastError = `${t.title}: ${e.message}`; }
+      } catch (e) { log.error('gcal push', t.id, e.message); st.lastError = `${t.title}: ${e.message}`; fails++; if (fails >= 5) throw new Error(`여러 건이 실패해 멈췄어요 (${st.lastError})`); }
+      done++; if (done % 10 === 0) { st.progress = `${done}/${total}`; emit(); }
     }
 
     // 3) 앱에서 지운 할 일 → 캘린더에서도 삭제
@@ -242,6 +270,7 @@ function createGcal({ userDataDir, readData, writeData, onData, openExternal, sa
     }
 
     if (changed) { writeData({ tasks }); onData(); }
+    st.progress = '';
     st.lastSync = nowIso(); if (!/: /.test(st.lastError)) st.lastError = '';
     save();
     return status();
@@ -251,8 +280,11 @@ function createGcal({ userDataDir, readData, writeData, onData, openExternal, sa
     if (syncing) return syncing;
     clearTimeout(timer);
     st.lastError = '';
-    syncing = runSync().catch(e => { st.lastError = e.message; save(); log.error('gcal', e); return status(); })
-      .finally(() => { syncing = null; emit(); });
+    let to;
+    const guard = new Promise((_, rej) => { to = setTimeout(() => rej(new Error('동기화가 너무 오래 걸려 멈췄어요. 다시 시도해 주세요')), SYNC_TIMEOUT); });
+    syncing = Promise.race([runSync(), guard]).catch(e => { st.lastError = e.message; st.progress = ''; save(); log.error('gcal', e); })
+      .finally(() => { clearTimeout(to); syncing = null; emit(); })
+      .then(() => status());
     emit();
     return syncing;
   }
