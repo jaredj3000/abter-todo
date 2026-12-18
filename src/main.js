@@ -1,9 +1,12 @@
 // ABTER Todo — main process
 // 데이터는 로컬 JSON 한 파일(기본: 문서\ABTER Todo\tasks.json).
 // 앱 밖(Claude, GE 에이전트, 사람)이 이 파일을 고치면 감지해서 화면에 반영한다.
-const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, shell, dialog, Notification, nativeImage } = require('electron');
+const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, shell, dialog, Notification, nativeImage, nativeTheme } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
+// Windows 11(빌드 22000+)이면 아크릴 유리 배경
+const ACRYLIC = process.platform === 'win32' && Number((os.release().split('.')[2]) || 0) >= 22000;
 
 const isDev = !app.isPackaged;
 const HOTKEY = 'Control+Alt+T';
@@ -84,7 +87,8 @@ function watchData() {
 function createWindow() {
   win = new BrowserWindow({
     width: 1080, height: 760, minWidth: 380, minHeight: 480,
-    backgroundColor: '#1a0f1f', title: 'ABTER Todo',
+    backgroundColor: ACRYLIC ? '#00000000' : (nativeTheme.shouldUseDarkColors ? '#0c0f17' : '#eef2f8'),
+    ...(ACRYLIC ? { backgroundMaterial: 'acrylic' } : {}), title: 'ABTER Todo',
     icon: path.join(__dirname, '..', 'assets', 'icon.png'),
     autoHideMenuBar: true, alwaysOnTop: !!settings.alwaysOnTop, show: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true }
@@ -178,7 +182,7 @@ ipcMain.handle('data:save', (_e, tasks) => {
   if (!Array.isArray(tasks)) throw new Error('tasks must be array');
   writeData({ tasks }); return true;
 });
-ipcMain.handle('app:info', () => ({ version: app.getVersion(), dataFile: dataFile(), hotkey: HOTKEY }));
+ipcMain.handle('app:info', () => ({ version: app.getVersion(), dataFile: dataFile(), hotkey: HOTKEY, acrylic: ACRYLIC }));
 ipcMain.handle('app:openDataDir', () => shell.openPath(settings.dataDir));
 ipcMain.handle('app:importFile', async () => {
   const r = await dialog.showOpenDialog(win, { title: '가져올 JSON 선택', filters: [{ name: 'JSON', extensions: ['json'] }], properties: ['openFile'] });

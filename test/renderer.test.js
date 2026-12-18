@@ -49,7 +49,13 @@ const add = async s => { $('q').value = s; $('qa').dispatchEvent(new w.Event('su
   // 가져오기
   $('ij').value = process.argv[2] ? fs.readFileSync(process.argv[2], 'utf8') : '[{"title":"가져오기 테스트","due":null}]';
   $('imp').click(); await sleep(20);
-  for (const v of ['today', 'up', 'all', 'year', 'done']) { w.document.querySelector(`.nv[data-v="${v}"]`).click(); assert.ok($('list').innerHTML.length > 0, v); }
+  for (const v of ['today', 'up', 'month', 'all', 'year', 'done']) { w.document.querySelector(`.nv[data-v="${v}"]`).click(); assert.ok($('list').innerHTML.length > 0, v); }
+  // 월간: 날짜 칸 클릭 → 입력창에 날짜
+  w.document.querySelector('.nv[data-v="month"]').click();
+  assert.strictEqual(w.document.querySelectorAll('.cd').length, 42, '월간 42칸');
+  w.document.querySelector('.cd.td').click();
+  assert.ok(/^\d{4}-\d{2}-\d{2} $/.test($('q').value), '날짜 입력');
+  $('q').value='';
   // 상세 패널
   w.document.querySelector('.nv[data-v="all"]').click();
   w.document.querySelector('.row .bd').click();

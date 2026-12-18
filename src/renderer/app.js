@@ -74,9 +74,9 @@ function parseQuick(raw){
   return{title:s.replace(/\s+/g,' ').trim(),due,rrule:toRR(rr),labels,priority:pr,assignee:who}}
 
 /* ---- state ---- */
-let db=true,tasks=new Map(),view='today',year=new Date().getFullYear(),ready=false,edId=null,showDone=true,busy=new Set(),edMy=false;
-const PC={1:'var(--ro)',2:'var(--am)',3:'var(--du)',4:'var(--mu)'};
-const VIEWS=[['today','오늘',I.sun],['up','다가오는',I.up],['all','전체',I.all],['year','연간',I.yr],['done','완료 기록',I.done]];
+let db=true,tasks=new Map(),view='today',year=new Date().getFullYear(),mY=new Date().getFullYear(),mM=new Date().getMonth(),ready=false,edId=null,showDone=true,busy=new Set(),edMy=false;
+const PC={1:'var(--ro)',2:'var(--or)',3:'var(--ac)',4:'var(--gy)'};
+const VIEWS=[['today','오늘',I.sun],['up','다가오는',I.up],['month','월간',I.cal],['all','전체',I.all],['year','연간',I.yr],['done','완료 기록',I.done]];
 const sortT=(a,b)=>(a.due||'9999')<(b.due||'9999')?-1:(a.due||'9999')>(b.due||'9999')?1:(a.priority||4)-(b.priority||4)||String(a.title).localeCompare(String(b.title),'ko');
 const q=()=>$('s').value.trim().toLowerCase();
 const match=t=>{const k=q();if(!k)return true;return[t.title,t.notes,t.assignee,...(t.labels||[])].join(' ').toLowerCase().includes(k)};
@@ -130,6 +130,23 @@ function vAll(list,lab){
   const G=[['지난 일정',t=>t.due&&diff(t.due)<0,'ov'],['오늘',t=>t.due&&diff(t.due)===0],['7일 안',t=>t.due&&diff(t.due)>0&&diff(t.due)<=7],['30일 안',t=>t.due&&diff(t.due)>7&&diff(t.due)<=30],['이후',t=>t.due&&diff(t.due)>30],['날짜 없음',t=>!t.due]];
   return G.map(([h,f,c])=>{const g=act.filter(f);return g.length?sec(h,g.length,c)+g.map(t=>rowHTML(t)).join(''):''}).join('')}
 
+function occ(list,from,to){
+  const T=today(),out=[];
+  for(const t of list){
+    for(const h of t.history||[])if(h.due>=from&&h.due<=to)out.push({t,d:h.due,c:h.skipped?'k':'x'});
+    if((t.status==='done'&&!t.rrule)||!t.due)continue;
+    let d=t.due,k=0;
+    while(d<=to&&k++<800){if(d>=from)out.push({t,d,c:d<T?'o':''});if(!t.rrule)break;d=next(d,t.rrule)}}
+  return out}
+function vMonth(list){
+  const first=new Date(mY,mM,1),start=addD(ymd(first),-first.getDay()),end=addD(start,41),T=today();
+  const by={};for(const o of occ(list,start,end))(by[o.d]=by[o.d]||[]).push(o);
+  let h=`<div class="yh"><button type="button" id="mp" aria-label="이전 달">‹</button><b>${mY}.${String(mM+1).padStart(2,'0')}</b><button type="button" id="mn" aria-label="다음 달">›</button><button type="button" id="mt" class="tb">오늘</button></div><div class="cal"><div class="cw">${[...WD].map((w,i)=>`<span class="${i===0?'su':i===6?'sa':''}">${w}</span>`).join('')}</div><div class="cg">`;
+  for(let i=0;i<42;i++){
+    const d=addD(start,i),dt=P(d),a=(by[d]||[]).sort((x,z)=>(x.t.priority||4)-(z.t.priority||4));
+    const cls=['cd',dt.getMonth()!==mM?'out':'',d===T?'td':'',dt.getDay()===0?'su':dt.getDay()===6?'sa':''].join(' ');
+    h+=`<div class="${cls}" data-d="${d}"><div class="dn">${dt.getDate()}</div>`+a.slice(0,4).map(o=>`<div class="ci ${o.c}" data-id="${esc(o.t.id)}" style="--p:${PC[o.t.priority]||PC[4]}" title="${esc(o.t.title)}">${esc(o.t.title)}</div>`).join('')+(a.length>4?`<div class="more">+${a.length-4}개</div>`:'')+'</div>'}
+  return h+'</div></div>'}
 function vYear(list){
   const y0=`${year}-01-01`,y1=`${year}-12-31`,T=today(),M=Array.from({length:12},()=>[]);
   for(const t of list){
@@ -160,13 +177,13 @@ function renderNav(){
 function render(){
   renderNav();
   const lab=view.startsWith('L:')?view.slice(2):null;
-  const titles={today:'오늘',up:'다가오는',all:'전체',year:'연간',done:'완료 기록'};
+  const titles={today:'오늘',up:'다가오는',month:`${mY}년 ${mM+1}월`,all:'전체',year:'연간',done:'완료 기록'};
   $('vt').textContent=lab?'#'+lab:titles[view];
-  $('vs').textContent=view==='today'?long(today()):view==='up'?'앞으로 7일':view==='year'?'한 해의 반복 일정과 완료 기록':'';
+  $('vs').textContent=view==='today'?long(today()):view==='up'?'앞으로 7일':view==='year'?'한 해의 반복 일정과 완료 기록':view==='month'?'날짜 칸을 누르면 그 날짜로 바로 입력해요':'';
   $('qa').style.display=$('pv').style.display=view==='done'||view==='year'?'none':'';
   if(!ready)return;
   const list=[...tasks.values()].filter(match);
-  $('list').innerHTML=view==='today'?vToday(list):view==='up'?vUp(list):view==='year'?vYear(list):view==='done'?vDone(list):vAll(list,lab)}
+  $('list').innerHTML=view==='today'?vToday(list):view==='up'?vUp(list):view==='year'?vYear(list):view==='month'?vMonth(list):view==='done'?vDone(list):vAll(list,lab)}
 
 /* ---- writes (local file via main process) ---- */
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -253,6 +270,8 @@ $('s').addEventListener('input',()=>{if(q()&&(view==='today'||view==='up'))view=
 $('side').onclick=e=>{const b=e.target.closest('.nv');if(!b)return;view=b.dataset.v;if(edId)$('dp').classList.remove('on'),edId=null;render();$('mainwrap').scrollIntoView?.({block:'start'})};
 $('list').onclick=e=>{
   const t=e.target;
+  if(t.closest('#mp')){if(--mM<0){mM=11;mY--}render();return}if(t.closest('#mn')){if(++mM>11){mM=0;mY++}render();return}if(t.closest('#mt')){mY=new Date().getFullYear();mM=new Date().getMonth();render();return}
+  {const c=t.closest('.cd');if(c&&!t.closest('[data-id]')){$('q').value=c.dataset.d+' ';preview();$('q').focus();return}}
   if(t.closest('#yp')){year--;render();return}if(t.closest('#yn')){year++;render();return}
   if(t.closest('#resched')){resched();return}
   if(t.closest('#tgd')){showDone=!showDone;render();return}
@@ -289,6 +308,6 @@ render();
   const d=await window.api.load();setData(d);ready=true;if(!d.error)render();else renderNav();
   window.api.onExternal(x=>{setData(x);if(!x.error){render();toast('데이터 파일이 바뀌어 다시 불러왔어요')}});
   window.api.onUpdate(u=>{if(u.state==='ready')toast(`새 버전 ${u.version} 준비됨`,()=>window.api.installUpdate(),'재시작해서 업데이트')});
-  const inf=await window.api.info();$('dpath').textContent=inf.dataFile;$('ver').textContent=`버전 ${inf.version} · 창 열기/숨기기 ${inf.hotkey.replace('Control','Ctrl')}`;
+  const inf=await window.api.info();if(inf.acrylic)document.documentElement.classList.add('acrylic');$('dpath').textContent=inf.dataFile;$('ver').textContent=`버전 ${inf.version} · 창 열기/숨기기 ${inf.hotkey.replace('Control','Ctrl')}`;
 })();
 }

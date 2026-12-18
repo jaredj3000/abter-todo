@@ -6,13 +6,14 @@
 <title>ABTER Todo</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
 <style>
-:root{color-scheme:dark;--bg:#1a0f1f;--sb:#150b19;--pn:#24162a;--p2:#2e1d35;--ln:#3a2942;--ink:#f7eff8;--mu:#bca9c4;--ro:#ff8fa3;--du:#8f7aa8;--am:#ffc078}
-:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--page:radial-gradient(1200px 700px at 0% 0%,#cfe0ff 0%,transparent 60%),radial-gradient(900px 600px at 100% 0%,#f3d9ff 0%,transparent 55%),radial-gradient(1000px 700px at 60% 100%,#cdf3e6 0%,transparent 60%),#eef2f8;--glass:rgba(255,255,255,.62);--glass2:rgba(255,255,255,.82);--gb:rgba(255,255,255,.75);--sh:0 10px 40px rgba(30,41,90,.10);--bg:rgba(255,255,255,.88);--sb:rgba(255,255,255,.38);--pn:rgba(255,255,255,.6);--p2:rgba(26,95,208,.12);--ln:rgba(15,23,42,.10);--ink:#0f172a;--mu:#475569;--ac:#1a5fd0;--ro:#d32f2f;--am:#b45309;--or:#e8590c;--du:#1a5fd0;--gy:#64748b;--on:#ffffff}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--page:radial-gradient(1200px 700px at 0% 0%,#1d2b5c 0%,transparent 60%),radial-gradient(900px 600px at 100% 0%,#3b1d52 0%,transparent 55%),radial-gradient(1000px 700px at 60% 100%,#0f3b33 0%,transparent 60%),#0c0f17;--glass:rgba(24,28,38,.58);--glass2:rgba(24,28,38,.86);--gb:rgba(255,255,255,.09);--sh:0 10px 40px rgba(0,0,0,.35);--bg:rgba(10,12,18,.6);--sb:rgba(12,14,20,.35);--pn:rgba(255,255,255,.07);--p2:rgba(110,168,255,.18);--ln:rgba(255,255,255,.10);--ink:#f1f5f9;--mu:#b8c0cf;--ac:#7cb2ff;--ro:#ff6b6b;--am:#ffb454;--or:#ff922b;--du:#7cb2ff;--gy:#9aa3b2;--on:#0b0d12}}
+html.acrylic{--page:transparent}html.acrylic body{background:transparent}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI Variable Text","Segoe UI","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--page) fixed;color:var(--ink);font:16px/1.5 "Segoe UI Variable Text","Segoe UI","Malgun Gothic",system-ui,sans-serif;overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:2px solid var(--ro);outline-offset:2px}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .mu{color:var(--mu)}
 .app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
@@ -24,13 +25,14 @@ svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:
 <div class="app">
 
 <style>
-aside{background:var(--sb);border-right:1px solid var(--ln);padding:16px 10px;position:sticky;top:0;height:100vh;overflow:auto}
+aside{background:var(--sb);backdrop-filter:blur(24px) saturate(160%);border-right:1px solid var(--gb);padding:16px 10px;position:sticky;top:0;height:100vh;overflow:auto}
 .brand{font:500 15px/1 "Segoe UI Variable Display","Segoe UI","Malgun Gothic",sans-serif;padding:6px 10px 14px;color:var(--mu)}
-#s{width:100%;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--ln);background:var(--pn);font-size:16px;margin-bottom:10px}
+#s{width:100%;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--gb);background:var(--bg);font-size:16px;margin-bottom:10px}
 .nv{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:0 10px;border:0;border-radius:9px;background:none;text-align:left;color:var(--ink)}
 .nv:hover{background:var(--pn)}
 .nv[aria-current=true]{background:var(--p2)}
-.nv[aria-current=true] svg{color:var(--ro)}
+.nv[aria-current=true]{box-shadow:inset 3px 0 0 var(--ac);font-weight:600}
+.nv[aria-current=true] svg{color:var(--ac)}
 .nv span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nv em{font-style:normal;font-size:13px;color:var(--mu)}
 .nv em.o{color:var(--ro)}
@@ -51,7 +53,8 @@ aside{background:var(--sb);border-right:1px solid var(--ln);padding:16px 10px;po
 </aside>
 
 <style>
-main{padding:28px clamp(16px,4vw,48px) 120px;max-width:900px;width:100%}
+main{padding:28px clamp(16px,4vw,48px) 120px;max-width:1040px;width:calc(100% - 28px);margin:14px;align-self:start;min-height:calc(100vh - 28px);background:var(--glass);backdrop-filter:blur(28px) saturate(170%);border:1px solid var(--gb);border-radius:22px;box-shadow:var(--sh)}
+@media (max-width:760px){main{margin:8px;width:calc(100% - 16px);border-radius:16px}}
 .vh{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 h1{font:300 clamp(32px,5vw,46px)/1.05 "Segoe UI Variable Display","Segoe UI","Malgun Gothic",sans-serif;margin:0;letter-spacing:-.02em}
 .sub{color:var(--mu);font-size:15px;margin-top:6px}
@@ -65,23 +68,23 @@ h1{font:300 clamp(32px,5vw,46px)/1.05 "Segoe UI Variable Display","Segoe UI","Ma
 .sec.tg[aria-expanded=false] svg{transform:rotate(-90deg)}
 .dh{display:flex;gap:8px;align-items:baseline;margin:22px 0 2px;padding-bottom:6px;border-bottom:1px solid var(--ln);font-weight:600;font-size:15px}
 .dh span{color:var(--mu);font-weight:400;font-size:13px}
-.row{display:flex;gap:12px;align-items:flex-start;padding:10px 6px;border-bottom:1px solid var(--ln);cursor:pointer;border-radius:8px;transition:opacity .25s,transform .25s}
+.row{display:flex;gap:12px;align-items:flex-start;padding:10px 8px;border-bottom:1px solid var(--ln);cursor:pointer;border-radius:8px;transition:opacity .25s,transform .25s}
 .row:hover{background:var(--pn)}
 .row.sel{background:var(--p2)}
-.ck{flex:none;width:22px;height:22px;margin:2px 0;border-radius:50%;border:2px solid var(--p);background:color-mix(in srgb,var(--p) 12%,transparent);position:relative;padding:0;display:grid;place-items:center;color:var(--bg)}
+.ck{flex:none;width:22px;height:22px;margin:2px 0;border-radius:50%;border:2px solid var(--p);background:color-mix(in srgb,var(--p) 12%,transparent);position:relative;padding:0;display:grid;place-items:center;color:var(--on)}
 .ck::after{content:"";position:absolute;inset:-11px}
 .ck svg{width:12px;height:12px;stroke-width:3;opacity:0}
 .ck:hover svg{opacity:.9;color:var(--p)}
 .row.dn .ck,.row.chk .ck{background:var(--p)}
-.row.dn .ck svg,.row.chk .ck svg{opacity:1;color:var(--bg)}
+.row.dn .ck svg,.row.chk .ck svg{opacity:1;color:var(--on)}
 .row.chk .tt,.row.dn .tt{text-decoration:line-through;color:var(--mu)}
 .row.chk{opacity:.35;transform:translateX(8px)}
 .bd{flex:1}
 .tt{overflow-wrap:anywhere}
-.mt{display:flex;gap:10px;flex-wrap:wrap;margin-top:2px;font-size:13px;color:var(--mu)}
+.mt{display:flex;gap:10px;flex-wrap:wrap;margin-top:2px;font-size:13.5px;color:var(--mu)}
 .mt .o{color:var(--ro)}
 .mt .t{color:var(--am)}
-.mt .r{color:var(--ro)}
+.mt .r{color:var(--ac)}
 .mt i{font-style:normal;display:inline-flex;align-items:center;gap:3px}
 .mt svg{width:13px;height:13px}
 .sun{flex:none;width:36px;height:36px;margin:-6px -4px -6px 0;border:0;border-radius:8px;background:none;color:var(--mu);display:grid;place-items:center;opacity:0}
@@ -89,19 +92,19 @@ h1{font:300 clamp(32px,5vw,46px)/1.05 "Segoe UI Variable Display","Segoe UI","Ma
 .sun.on{color:var(--am)}
 @media (hover:none){.sun{opacity:1}}
 .add{display:flex;gap:10px;align-items:center;padding:4px 6px;margin-top:6px;border-radius:8px}
-.add svg{color:var(--ro)}
+.add svg{color:var(--ac)}
 .add input{flex:1;height:44px;border:0;background:none;font-size:16px;outline:none}
-.add:focus-within{background:var(--pn);box-shadow:0 0 0 1px var(--ro)}
+.add:focus-within{background:var(--pn);box-shadow:0 0 0 2px var(--ac)}
 .pv{display:flex;gap:6px;flex-wrap:wrap;padding:0 6px 0 34px;font-size:13px;min-height:22px}
 .chip{display:inline-flex;align-items:center;padding:1px 8px;border-radius:99px;background:var(--p2);color:var(--mu);white-space:nowrap}
-.chip.r{color:var(--ro)}
+.chip.r{color:var(--ac)}
 .chip.d{color:var(--ink)}
 .yh{display:flex;align-items:center;gap:10px;margin:4px 0 12px}
 .yh b{font:300 30px/1 "Segoe UI Variable Display","Segoe UI",sans-serif}
-.yh button{width:40px;height:40px;border-radius:50%;border:1px solid var(--ln);background:none;font-size:18px}
+.yh button{width:40px;height:40px;border-radius:50%;border:1px solid var(--gb);background:var(--pn);font-size:18px}
 .yg{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:10px}
-.mo{background:var(--pn);border-radius:12px;padding:12px 10px 8px;border:1px solid transparent}
-.mo.cur{border-color:var(--ro)}
+.mo{background:var(--pn);border-color:var(--gb)!important;border-radius:12px;padding:12px 10px 8px;border:1px solid transparent}
+.mo.cur{border-color:var(--ac);border-width:2px}
 .mo h3{margin:0 0 6px;padding:0 4px;font:500 17px/1.2 "Segoe UI Variable Display","Segoe UI","Malgun Gothic",sans-serif;display:flex;justify-content:space-between}
 .mo h3 span{font-size:13px;color:var(--mu)}
 .oc{display:flex;gap:8px;padding:5px 4px;border-radius:6px;font-size:14px;cursor:pointer}
@@ -111,12 +114,31 @@ h1{font:300 clamp(32px,5vw,46px)/1.05 "Segoe UI Variable Display","Segoe UI","Ma
 .oc.o{color:var(--ro)}
 .oc.k{color:var(--mu);font-style:italic}
 .mo .e{font-size:13px;color:var(--mu);padding:4px}
+.tb{width:auto!important;padding:0 14px;border-radius:99px!important;font-size:14px!important;margin-left:4px}
+.cal{border:1px solid var(--gb);border-radius:14px;overflow:hidden;background:var(--glass)}
+.cw{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--pn);border-bottom:1px solid var(--ln)}
+.cw span{padding:6px 8px;font-size:13px;font-weight:600;color:var(--mu)}
+.cw .su,.cd.su .dn{color:var(--ro)}.cw .sa,.cd.sa .dn{color:var(--ac)}
+.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cd{min-height:104px;padding:4px;border-right:1px solid var(--ln);border-bottom:1px solid var(--ln);cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.cd:nth-child(7n){border-right:0}.cd:nth-last-child(-n+7){border-bottom:0}
+.cd:hover{background:var(--pn)}
+.cd.out{background:var(--ln)}.cd.out .dn,.cd.out .ci{opacity:.5}
+.dn{font-size:13px;font-weight:600;width:26px;height:26px;display:grid;place-items:center;border-radius:50%}
+.cd.td .dn{background:var(--ac);color:var(--on)!important}
+.ci{font-size:12.5px;line-height:1.35;padding:2px 6px;border-radius:5px;border-left:3px solid var(--p);background:var(--p2);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci:hover{filter:brightness(.95)}
+.ci.o{color:var(--ro);font-weight:600}
+.ci.x{text-decoration:line-through;color:var(--mu);background:none}
+.ci.k{font-style:italic;color:var(--mu);background:none}
+.more{font-size:12px;color:var(--mu);padding:0 6px}
+@media (max-width:600px){.cd{min-height:72px}.ci{font-size:11px;padding:1px 4px}}
 footer{margin-top:48px;border-top:1px solid var(--ln);padding-top:6px;font-size:14px;color:var(--mu)}
 footer summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 footer textarea{width:100%;min-height:90px;margin:8px 0;padding:10px;border-radius:10px;border:1px solid var(--ln);background:var(--pn);font:13px/1.4 ui-monospace,monospace}
 footer code{color:var(--ink)}
-.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--ln);background:var(--p2)}
-.btn.pri{background:var(--ro);color:#1a0f1f;border-color:var(--ro);font-weight:600}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--gb);background:var(--pn);backdrop-filter:blur(8px)}
+.btn.pri{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:600}
 </style>
 <main id="mainwrap">
   <div class="vh"><div><h1 id="vt">오늘</h1><div class="sub" id="vs"></div></div></div>
@@ -145,7 +167,7 @@ footer code{color:var(--ink)}
 </div>
 
 <style>
-.dp{position:fixed;top:0;right:0;bottom:0;width:min(420px,100%);background:var(--pn);border-left:1px solid var(--ln);transform:translateX(105%);transition:transform .2s;z-index:20;overflow:auto;padding:16px 18px 24px;box-shadow:-20px 0 40px #0006}
+.dp{position:fixed;top:10px;right:10px;bottom:10px;width:min(420px,calc(100% - 20px));background:var(--glass2);backdrop-filter:blur(30px) saturate(170%);border:1px solid var(--gb);border-radius:20px;transform:translateX(110%);transition:transform .2s;z-index:20;overflow:auto;padding:16px 18px 24px;box-shadow:-12px 0 32px #0003}
 .dp.on{transform:none}
 .dp .hd{display:flex;gap:10px;align-items:flex-start}
 .dp .hd .ck{margin-top:12px}
@@ -171,10 +193,10 @@ footer code{color:var(--ink)}
 .hs b{display:block;color:var(--ink);font-weight:500;margin-bottom:4px}
 .ea{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .ea .sp{flex:1}
-#edel.arm{background:var(--ro);color:#1a0f1f}
-.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:8px 8px 8px 16px;display:none;gap:12px;align-items:center;z-index:30;font-size:14px;max-width:calc(100% - 24px)}
+#edel.arm{background:var(--ro);color:var(--on);border-color:var(--ro)}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--on);box-shadow:var(--sh);border-radius:12px;padding:8px 8px 8px 16px;display:none;gap:12px;align-items:center;z-index:30;font-size:14px;max-width:calc(100% - 24px)}
 .toast.on{display:flex}
-.toast button{border:0;background:var(--bg);color:var(--ink);border-radius:8px;min-height:36px;padding:0 12px}
+.toast button{border:0;background:var(--ac);color:var(--on);font-weight:600;border-radius:8px;min-height:36px;padding:0 12px}
 </style>
 <form class="dp" id="dp" autocomplete="off" aria-label="할 일 상세">
   <div class="hd">
