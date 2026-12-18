@@ -131,7 +131,7 @@ h1{font:300 clamp(32px,5vw,46px)/1.05 "Segoe UI Variable Display","Segoe UI","Ma
 .cd:nth-child(7n){border-right:0}.cd:nth-last-child(-n+7){border-bottom:0}
 .cd:hover{background:var(--pn)}
 .cd.out{background:var(--ln)}.cd.out .dn,.cd.out .ci{opacity:.5}
-.dn{font-size:13px;font-weight:600;width:26px;height:26px;display:grid;place-items:center;border-radius:50%}
+.cd>.dn{font-size:13px;font-weight:600;width:26px;height:26px;display:grid;place-items:center;border-radius:50%}
 .cd.td .dn{background:var(--ac);color:var(--on)!important}
 .ci{font-size:12.5px;line-height:1.35;padding:2px 6px;border-radius:5px;border-left:3px solid var(--p);background:var(--p2);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ci:hover{filter:brightness(.95)}
@@ -153,6 +153,17 @@ h1{font:300 clamp(32px,5vw,46px)/1.05 "Segoe UI Variable Display","Segoe UI","Ma
 .sm{display:flex;gap:8px;align-items:flex-start;padding:12px 8px;border-bottom:1px solid var(--ln)}
 .sm .btn{flex:none}
 .mt a{color:var(--du)}
+.kb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;align-items:start}
+@media (max-width:900px){.kb{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.kb{grid-template-columns:minmax(0,1fr)}}
+.kcol{background:var(--pn);border:1px solid var(--gb);border-radius:14px;padding:4px 8px 10px;min-height:140px}
+.kcol.over{outline:2px solid var(--ac);background:var(--p2)}
+.kcol .sec{margin:8px 4px 4px}
+.kcol .row{padding:8px 4px;gap:8px}
+.kcol .row:last-child{border-bottom:0}
+.kcol .sun{display:none}
+.row[draggable=true]{cursor:grab}
+.mt .w{color:var(--or)}
 #sldis.arm,#gcdis.arm{background:var(--ro);color:var(--on);border-color:var(--ro)}
 footer{margin-top:48px;border-top:1px solid var(--ln);padding-top:6px;font-size:14px;color:var(--mu)}
 footer summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
@@ -162,7 +173,7 @@ footer code{color:var(--ink)}
 .btn.pri{background:var(--ac);color:var(--on);border-color:var(--ac);font-weight:600}
 </style>
 <main id="mainwrap">
-  <div class="vh"><div><h1 id="vt">오늘</h1><div class="sub" id="vs"></div></div><button class="btn" type="button" id="cpd">투두 복사</button></div>
+  <div class="vh"><div><h1 id="vt">오늘</h1><div class="sub" id="vs"></div></div></div>
   <div id="list"><div class="msg">불러오는 중…</div></div>
   <form class="add" id="qa" autocomplete="off">
     <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
@@ -214,6 +225,12 @@ footer code{color:var(--ink)}
 .hs b{display:block;color:var(--ink);font-weight:500;margin-bottom:4px}
 .ea{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .ea .sp{flex:1}
+.si{display:flex;align-items:center;gap:10px;padding:4px 4px 4px 12px;min-height:44px}
+.si .ck{--p:var(--mu);margin:0}
+.si.dn .ck{background:var(--p)}.si.dn .ck svg{opacity:1;color:var(--on)}
+.si.dn .tt{text-decoration:line-through;color:var(--mu)}
+.si .tt,.si .lk{flex:1}
+.si .lk{border:0;background:none;padding:0;text-align:left;color:var(--du);text-decoration:underline;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #edel.arm{background:var(--ro);color:var(--on);border-color:var(--ro)}
 .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--on);box-shadow:var(--sh);border-radius:12px;padding:8px 8px 8px 16px;display:none;gap:12px;align-items:center;z-index:30;font-size:14px;max-width:calc(100% - 24px)}
 .toast.on{display:flex}
@@ -232,14 +249,18 @@ footer code{color:var(--ink)}
     <div class="fl"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input id="edue" type="date" aria-label="기한"></div>
     <div class="fl"><svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 013-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 01-3 3H3"/></svg>
       <div class="rp"><input id="ei" type="number" min="1" max="99" value="1" aria-label="반복 간격"><select id="ef" aria-label="반복 단위"><option value="">반복 안 함</option><option value="DAILY">일마다</option><option value="WEEKLY">주마다</option><option value="MONTHLY">개월마다</option><option value="YEARLY">년마다</option></select><label><input id="eend" type="checkbox">말일</label></div></div>
+    <div class="fl"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4"/></svg><input id="etm" type="time" aria-label="알림 시간"><button class="x" type="button" id="etmx" aria-label="알림 지우기"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="nx" id="enx"></div>
   </div>
   <div class="card">
     <div class="fl"><svg viewBox="0 0 24 24"><path d="M5 21V4h11l-2 4 2 4H5"/></svg><select id="epr" aria-label="우선순위"><option value="1">우선순위 1 · 긴급</option><option value="2">우선순위 2 · 높음</option><option value="3">우선순위 3 · 보통</option><option value="4">우선순위 없음</option></select></div>
+    <div class="fl"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></svg><select id="est" aria-label="진행 상태"><option value="todo">할 일</option><option value="doing">진행 중</option><option value="waiting">대기</option></select></div>
     <div class="fl"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1"/></svg><input id="el" placeholder="라벨 (쉼표로 구분)" aria-label="라벨"></div>
     <div class="fl"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg><input id="ea" placeholder="담당" aria-label="담당"></div>
   </div>
-  <div class="card"><textarea id="en" placeholder="메모 추가" aria-label="메모"></textarea></div>
+  <div class="card"><div id="esl"></div><div class="fl"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><input id="esn" placeholder="하위 항목 추가" aria-label="하위 항목 추가"></div></div>
+  <div class="card"><textarea id="en" placeholder="메모 · 처리 절차" aria-label="메모"></textarea></div>
+  <div class="card"><div id="ell"></div><div class="fl"><svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg><input id="eln" placeholder="이름 https://… 또는 파일·폴더 경로" aria-label="링크 또는 파일 경로 추가"></div></div>
   <div class="card" id="ehw"><div class="hs" id="eh2"></div></div>
   <div class="ea">
     <button class="btn pri" type="submit">저장</button>

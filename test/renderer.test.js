@@ -75,9 +75,40 @@ const add = async s => { $('q').value = s; $('qa').dispatchEvent(new w.Event('su
   assert.ok(!$('list').textContent.includes('자리세팅'), '추가한 메시지는 목록에서 빠짐');
   sl('skip').click(); await sleep(20);
   assert.deepStrictEqual(skipped, [SL + 2]);
-  // 오늘 투두 복사
-  w.document.querySelector('.nv[data-v="today"]').click(); $('cpd').click(); await sleep(20);
-  assert.ok(/\[완료\][^[]*비품 점검[^[]*\[진행\][^[]*자리세팅/.test(copied), '투두 복사: ' + copied);
+  // 알림 시간 입력
+  w.document.querySelector('.nv[data-v="all"]').click();
+  await add('급여이체 오후 2시 30분'); await add('회의 2시간 준비 14:05'); await add('출근체크 매일 9시');
+  const F = t => file.tasks.find(x => x.title === t);
+  assert.strictEqual(F('급여이체').remindAt, '14:30'); assert.ok(F('급여이체').due, '시간만 쓰면 오늘');
+  assert.strictEqual(F('회의 2시간 준비').remindAt, '14:05', '"2시간"은 시각이 아님');
+  assert.ok(F('출근체크').remindAt === '09:00' && /DAILY/.test(F('출근체크').rrule));
+  assert.ok(!('remindAt' in F('소방점검')), '시간 없으면 필드 없음');
+  // 하위 항목·링크·상태 (상세 패널)
+  const key = (el, k) => el.dispatchEvent(new w.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+  const openRow = t => [...w.document.querySelectorAll('.row')].find(r => r.textContent.includes(t)).querySelector('.bd').click();
+  openRow('출근체크');
+  for (const v of ['세콤 확인', '지문 등록']) { $('esn').value = v; key($('esn'), 'Enter'); await sleep(10); }
+  $('esl').querySelector('.ck').click(); await sleep(10);
+  assert.strictEqual(F('출근체크').subtasks.map(s => s.done).join(), 'true,false', '하위 항목 바로 저장');
+  $('eln').value = '위하고 https://www.wehago.com/'; key($('eln'), 'Enter'); await sleep(10);
+  $('eln').value = '"Z:\\04_HR실\\급여 대장.xlsx"'; key($('eln'), 'Enter'); await sleep(10);
+  $('eln').value = 'javascript:alert(1)'; key($('eln'), 'Enter'); await sleep(10);
+  assert.strictEqual(JSON.stringify(F('출근체크').links), JSON.stringify([{ title: '위하고', url: 'https://www.wehago.com/' }, { title: '', url: 'Z:\\04_HR실\\급여 대장.xlsx' }]), '링크 저장·검증');
+  assert.ok($('ell').textContent.includes('급여 대장.xlsx') && $('ell').querySelector('[data-open]'), '경로는 파일 이름으로 표시');
+  $('est').value = 'waiting'; $('dp').dispatchEvent(new w.Event('submit', { cancelable: true })); await sleep(20);
+  assert.ok(F('출근체크').stage === 'waiting' && F('출근체크').stageAt && F('출근체크').subtasks.length === 2, '상태 저장, 하위 항목 유지');
+  // 보드
+  w.document.querySelector('.nv[data-v="board"]').click();
+  const col = c => w.document.querySelector(`.kcol[data-col="${c}"]`);
+  assert.ok(col('waiting').textContent.includes('출근체크') && col('todo').textContent.includes('급여이체'), '보드 칸');
+  const drag = async (title, c) => { const r = [...w.document.querySelectorAll('.row[draggable]')].find(x => x.textContent.includes(title)); const dt = { setData() {}, effectAllowed: '' };
+    for (const [el, ty] of [[r, 'dragstart'], [col(c), 'dragover'], [col(c), 'drop']]) { const ev = new w.Event(ty, { bubbles: true, cancelable: true }); ev.dataTransfer = dt; el.dispatchEvent(ev); } await sleep(20); };
+  await drag('급여이체', 'doing'); assert.strictEqual(F('급여이체').stage, 'doing', '끌어서 진행 중');
+  await drag('급여이체', 'done'); assert.ok(F('급여이체').status === 'done' && !F('급여이체').stage, '끌어서 완료');
+  await drag('급여이체', 'todo'); assert.ok(F('급여이체').status === 'todo' && F('급여이체').history.length === 0, '완료에서 되돌리기');
+  const d0 = F('출근체크').due; await drag('출근체크', 'done');
+  assert.ok(F('출근체크').due > d0 && !F('출근체크').stage && F('출근체크').subtasks.every(s => !s.done), '반복 완료: 다음 회차·상태와 하위 항목 초기화');
+  assert.ok(!JSON.stringify(file).includes('"stage":null'), '빈 필드를 남기지 않음');
   // 상세 패널
   w.document.querySelector('.nv[data-v="all"]').click();
   w.document.querySelector('.row .bd').click();
