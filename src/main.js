@@ -3,6 +3,7 @@
 // 앱 밖(Claude, GE 에이전트, 사람)이 이 파일을 고치면 감지해서 화면에 반영한다.
 const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, shell, dialog, Notification, nativeImage, nativeTheme, safeStorage } = require('electron');
 const { createGcal } = require('./gcal');
+const { createSlack } = require('./slack');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -14,7 +15,7 @@ const HOTKEY = 'Control+Alt+T';
 let win = null, tray = null, quitting = false;
 let lastWritten = '';
 let settings = {};
-let gcal = null;
+let gcal = null, slack = null;
 
 /* ---------- settings ---------- */
 const settingsFile = () => path.join(app.getPath('userData'), 'settings.json');
@@ -205,6 +206,11 @@ ipcMain.handle('gcal:connect', () => gcal.connect());
 ipcMain.handle('gcal:sync', () => gcal.sync());
 ipcMain.handle('gcal:disconnect', () => gcal.disconnect());
 ipcMain.handle('gcal:open', () => { if (gcal.status().calendarId) shell.openExternal('https://calendar.google.com/calendar/r?cid=' + encodeURIComponent(gcal.status().calendarId)); });
+ipcMain.handle('slack:status', () => slack.status());
+ipcMain.handle('slack:connect', (_e, token) => slack.connect(token));
+ipcMain.handle('slack:disconnect', () => slack.disconnect());
+ipcMain.handle('slack:inbox', () => slack.inbox());
+ipcMain.handle('slack:skip', (_e, url) => slack.skip(url));
 ipcMain.handle('app:info', () => ({ version: app.getVersion(), dataFile: dataFile(), hotkey: HOTKEY, acrylic: ACRYLIC }));
 ipcMain.handle('app:openDataDir', () => shell.openPath(settings.dataDir));
 ipcMain.handle('app:importFile', async () => {
@@ -222,6 +228,7 @@ else {
   app.setAppUserModelId('com.abt.abtertodo');
   app.whenReady().then(() => {
     loadSettings();
+    slack = createSlack({ userDataDir: app.getPath('userData'), safeStorage });
     readData();
     try { lastWritten = fs.readFileSync(dataFile(), 'utf8'); } catch {}
     createWindow();
