@@ -56,6 +56,10 @@ const add = async s => { $('q').value = s; $('qa').dispatchEvent(new w.Event('su
   // 월간: 날짜 칸 클릭 → 입력창에 날짜
   w.document.querySelector('.nv[data-v="month"]').click();
   assert.strictEqual(w.document.querySelectorAll('.cd').length, 42, '월간 42칸');
+  w.document.querySelector('.nv[data-v="clear"]').click();
+  assert.strictEqual(w.document.querySelectorAll('.clrcal .cd').length, 42, '클리어 42칸');
+  assert.ok($('list').querySelector('.clr-bar') && /클리어|일정 없음/.test($('list').querySelector('.clr-t').textContent), '클리어 진행률');
+  w.document.querySelector('.nv[data-v="month"]').click();
   w.document.querySelector('.cd.td').click();
   assert.ok(/^\d{4}-\d{2}-\d{2} $/.test($('q').value), '날짜 입력');
   $('q').value='';
