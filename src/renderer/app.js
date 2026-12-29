@@ -22,6 +22,7 @@ const fmt=s=>{if(!s)return'';const n=diff(s),d=P(s);if(n===0)return'오늘';if(n
 const long=s=>{const d=P(s);return`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일`};
 const md=s=>{const d=P(s);return`${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일`};
 const I={
+  clr:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8.5 15.5l2.2 2.2 4.8-4.7"/></svg>',
   sun:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   cal:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   up:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6"/></svg>',
@@ -85,7 +86,7 @@ function parseQuick(raw){
 /* ---- state ---- */
 let db=true,tasks=new Map(),view='today',year=new Date().getFullYear(),mY=new Date().getFullYear(),mM=new Date().getMonth(),ready=false,edId=null,showDone=true,busy=new Set(),edMy=false;
 const PC={1:'var(--ro)',2:'var(--or)',3:'var(--ac)',4:'var(--gy)'};
-const VIEWS=[['today','오늘',I.sun],['up','다가오는',I.up],['board','보드',I.brd],['month','월간',I.cal],['all','전체',I.all],['year','연간',I.yr],['done','완료 기록',I.done],['slack','슬랙',I.sl],['gcal','구글 캘린더',I.gc]];
+const VIEWS=[['today','오늘',I.sun],['up','다가오는',I.up],['board','보드',I.brd],['month','월간',I.cal],['clear','월별 클리어',I.clr],['all','전체',I.all],['year','연간',I.yr],['done','완료 기록',I.done],['slack','슬랙',I.sl],['gcal','구글 캘린더',I.gc]];
 const sortT=(a,b)=>(a.due||'9999')<(b.due||'9999')?-1:(a.due||'9999')>(b.due||'9999')?1:(a.priority||4)-(b.priority||4)||String(a.title).localeCompare(String(b.title),'ko');
 const q=()=>$('s').value.trim().toLowerCase();
 const match=t=>{const k=q();if(!k)return true;return[t.title,t.notes,t.assignee,...(t.labels||[])].join(' ').toLowerCase().includes(k)};
@@ -172,6 +173,27 @@ function vMonth(list){
     const cls=['cd',dt.getMonth()!==mM?'out':'',d===T?'td':'',dt.getDay()===0?'su':dt.getDay()===6?'sa':''].join(' ');
     h+=`<div class="${cls}" data-d="${d}"><div class="dn">${dt.getDate()}</div>`+a.slice(0,4).map(o=>`<div class="ci ${o.c}" data-id="${esc(o.t.id)}" style="--p:${PC[o.t.priority]||PC[4]}" title="${esc(o.t.title)}">${esc(o.t.title)}</div>`).join('')+(a.length>4?`<div class="more">+${a.length-4}개</div>`:'')+'</div>'}
   return h+'</div></div>'}
+// 월별 클리어: 이번 달에 해야 할 회차를 달력으로 보여주고 완료·놓침·남음을 센다(건너뜀은 처리한 것으로 봄)
+function vClear(list){
+  const first=new Date(mY,mM,1),start=addD(ymd(first),-first.getDay()),end=addD(start,41),T=today();
+  const m0=ymd(first),m1=ymd(new Date(mY,mM+1,0));
+  const all=occ(list,start,end),by={};for(const o of all)(by[o.d]=by[o.d]||[]).push(o);
+  const mon=all.filter(o=>o.d>=m0&&o.d<=m1),dn=mon.filter(o=>o.c==='x'||o.c==='k').length,miss=mon.filter(o=>o.c==='o'),left=mon.filter(o=>o.c==='').length,tot=mon.length,pct=tot?Math.round(dn/tot*100):0;
+  const mk={x:'✓',k:'–',o:'!','':''};
+  let h=`<div class="yh"><button type="button" id="mp" aria-label="이전 달">‹</button><b>${mY}.${String(mM+1).padStart(2,'0')}</b><button type="button" id="mn" aria-label="다음 달">›</button><button type="button" id="mt" class="tb">이번 달</button></div>`+
+    `<div class="clr${tot&&dn===tot?' all':''}"><div class="clr-t"><b>${tot?(dn===tot?'이번 달 모두 클리어':`${pct}% 클리어`):'이번 달 일정 없음'}</b><span>완료 <b>${dn}</b> / ${tot}</span>${miss.length?`<span class="o">놓침 <b>${miss.length}</b></span>`:''}<span>남음 <b>${left}</b></span></div><div class="clr-bar"><i style="width:${pct}%"></i></div></div>`+
+    `<div class="cal clrcal"><div class="cw">${[...WD].map((w,i)=>`<span class="${i===0?'su':i===6?'sa':''}">${w}</span>`).join('')}</div><div class="cg">`;
+  for(let i=0;i<42;i++){
+    const d=addD(start,i),dt=P(d),a=(by[d]||[]).sort((x,z)=>(x.c==='o'?0:x.c===''?1:2)-(z.c==='o'?0:z.c===''?1:2)||(x.t.priority||4)-(z.t.priority||4));
+    const st=!a.length||dt.getMonth()!==mM?'':a.some(o=>o.c==='o')?' ms':a.every(o=>o.c==='x'||o.c==='k')?' ok':'';
+    const cls=['cd',dt.getMonth()!==mM?'out':'',d===T?'td':'',dt.getDay()===0?'su':dt.getDay()===6?'sa':''].join(' ')+st;
+    h+=`<div class="${cls}" data-d="${d}"><div class="kh"><span class="dd">${dt.getDate()}</span>${st===' ok'?'<span class="dk">✓</span>':''}</div>`+a.slice(0,6).map(o=>{const cur=o.t.status!=='done'&&o.t.due===o.d&&(o.c==='o'||o.c==='');return`<div class="ci kc ${o.c}" data-id="${esc(o.t.id)}" style="--p:${PC[o.t.priority]||PC[4]}" title="${esc(o.t.title)}">${cur?`<button class="ck" type="button" aria-label="완료">${I.chk}</button>`:`<i>${mk[o.c]}</i>`}<span>${esc(o.t.title)}</span></div>`}).join('')+(a.length>6?`<div class="more">+${a.length-6}개</div>`:'')+'</div>'}
+  h+='</div></div>';
+  const uniq=a=>[...new Map(a.map(o=>[o.t.id,o.t])).values()];
+  const mt=uniq(miss),lt=uniq(mon.filter(o=>o.c===''&&o.t.due===o.d)).sort(sortT);
+  if(mt.length)h+=sec('놓친 업무',mt.length,'ov')+mt.sort(sortT).map(t=>rowHTML(t)).join('');
+  if(lt.length)h+=sec('이번 달 남은 일',lt.length)+lt.map(t=>rowHTML(t)).join('');
+  return h}
 function vYear(list){
   const y0=`${year}-01-01`,y1=`${year}-12-31`,T=today(),M=Array.from({length:12},()=>[]);
   for(const t of list){
@@ -193,9 +215,9 @@ function vDone(list){
 
 function renderNav(){
   const all=[...tasks.values()];
-  const cnt={today:all.filter(t=>isToday(t)||isOver(t)).length,up:all.filter(t=>t.status!=='done'&&t.due&&diff(t.due)>=0&&diff(t.due)<7).length,all:all.filter(t=>t.status!=='done').length,board:all.filter(t=>stg(t)!=='todo').length,slack:slNew().length};
+  const cnt={today:all.filter(t=>isToday(t)||isOver(t)).length,up:all.filter(t=>t.status!=='done'&&t.due&&diff(t.due)>=0&&diff(t.due)<7).length,all:all.filter(t=>t.status!=='done').length,board:all.filter(t=>stg(t)!=='todo').length,slack:slNew().length,clear:all.filter(isOver).length};
   const ov=all.filter(isOver).length;
-  $('nm').innerHTML=VIEWS.map(([k,n,ic])=>`<button class="nv" type="button" data-v="${k}" aria-current="${view===k}">${ic}<span>${n}</span>${k==='gcal'?(gst.connected?`<em class="${gst.lastError?'o':''}">${gst.lastError?'오류':'연결됨'}</em>`:''):cnt[k]?`<em class="${k==='today'&&ov?'o':''}">${cnt[k]}</em>`:''}</button>`).join('');
+  $('nm').innerHTML=VIEWS.map(([k,n,ic])=>`<button class="nv" type="button" data-v="${k}" aria-current="${view===k}">${ic}<span>${n}</span>${k==='gcal'?(gst.connected?`<em class="${gst.lastError?'o':''}">${gst.lastError?'오류':'연결됨'}</em>`:''):cnt[k]?`<em class="${(k==='today'&&ov)||k==='clear'?'o':''}">${cnt[k]}</em>`:''}</button>`).join('');
   const L=[...new Set(all.flatMap(t=>t.labels||[]))].sort((a,b)=>a.localeCompare(b,'ko'));
   $('nl').innerHTML=L.map(l=>{const k='L:'+l,c=all.filter(t=>t.status!=='done'&&(t.labels||[]).includes(l)).length;return`<button class="nv" type="button" data-v="${esc(k)}" aria-current="${view===k}">${I.tag}<span>${esc(l)}</span>${c?`<em>${c}</em>`:''}</button>`}).join('')}
 
@@ -204,13 +226,13 @@ function render(){
   const lab=view.startsWith('L:')?view.slice(2):null;
   const titles={board:'보드',slack:'슬랙',gcal:'구글 캘린더',today:'오늘',up:'다가오는',month:`${mY}년 ${mM+1}월`,all:'전체',year:'연간',done:'완료 기록'};
   $('vt').textContent=lab?'#'+lab:titles[view];
-  $('vs').textContent=view==='today'?long(today()):view==='up'?'앞으로 7일':view==='board'?'7일 안의 할 일 · 진행 중 · 대기 · 최근 7일 완료':view==='year'?'한 해의 반복 일정과 완료 기록':view==='month'?'날짜 칸을 누르면 그 날짜로 바로 입력해요':'';
+  $('vs').textContent=view==='today'?long(today()):view==='up'?'앞으로 7일':view==='board'?'7일 안의 할 일 · 진행 중 · 대기 · 최근 7일 완료':view==='year'?'한 해의 반복 일정과 완료 기록':view==='month'?'날짜 칸을 누르면 그 날짜로 바로 입력해요':view==='clear'?'이번 달 할 일을 빠짐없이 끝냈는지 확인해요':'';
   $('qa').style.display=$('pv').style.display=view==='done'||view==='year'||view==='gcal'||view==='slack'?'none':'';
   if(view==='gcal'){if(!$('gcform'))$('list').innerHTML=vGcal();updGcal();return}
   if(!ready)return;
   if(view==='slack'){if(sst.connected||!$('slform'))$('list').innerHTML=vSlack();return}
   const list=[...tasks.values()].filter(match);
-  $('list').innerHTML=view==='today'?vToday(list):view==='board'?vBoard(list):view==='up'?vUp(list):view==='year'?vYear(list):view==='month'?vMonth(list):view==='done'?vDone(list):vAll(list,lab)}
+  $('list').innerHTML=view==='today'?vToday(list):view==='board'?vBoard(list):view==='up'?vUp(list):view==='year'?vYear(list):view==='month'?vMonth(list):view==='clear'?vClear(list):view==='done'?vDone(list):vAll(list,lab)}
 
 /* ---- writes (local file via main process) ---- */
 const clone=o=>JSON.parse(JSON.stringify(o));
