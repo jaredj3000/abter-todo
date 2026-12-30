@@ -177,7 +177,10 @@ function vMonth(list){
 function vClear(list){
   const first=new Date(mY,mM,1),start=addD(ymd(first),-first.getDay()),end=addD(start,41),T=today();
   const m0=ymd(first),m1=ymd(new Date(mY,mM+1,0));
-  const all=occ(list,start,end),by={};for(const o of all)(by[o.d]=by[o.d]||[]).push(o);
+  // 반복 없는 일을 끝낸 것도 그 달에 챙긴 것으로 보여준다(occ는 완료된 단발 일을 빼므로 따로 넣음)
+  const all=occ(list,start,end);
+  for(const t of list)if(t.status==='done'&&!t.rrule&&!(t.history||[]).length){const d=t.due||t.doneAt;if(d&&d>=start&&d<=end)all.push({t,d,c:'x'})}
+  const by={};for(const o of all)(by[o.d]=by[o.d]||[]).push(o);
   const mon=all.filter(o=>o.d>=m0&&o.d<=m1),dn=mon.filter(o=>o.c==='x'||o.c==='k').length,miss=mon.filter(o=>o.c==='o'),left=mon.filter(o=>o.c==='').length,tot=mon.length,pct=tot?Math.round(dn/tot*100):0;
   const mk={x:'✓',k:'–',o:'!','':''};
   let h=`<div class="yh"><button type="button" id="mp" aria-label="이전 달">‹</button><b>${mY}.${String(mM+1).padStart(2,'0')}</b><button type="button" id="mn" aria-label="다음 달">›</button><button type="button" id="mt" class="tb">이번 달</button></div>`+
@@ -193,6 +196,8 @@ function vClear(list){
   const mt=uniq(miss),lt=uniq(mon.filter(o=>o.c===''&&o.t.due===o.d)).sort(sortT);
   if(mt.length)h+=sec('놓친 업무',mt.length,'ov')+mt.sort(sortT).map(t=>rowHTML(t)).join('');
   if(lt.length)h+=sec('이번 달 남은 일',lt.length)+lt.map(t=>rowHTML(t)).join('');
+  const dl=mon.filter(o=>o.c==='x'||o.c==='k').sort((x,z)=>x.d<z.d?-1:1);
+  if(dl.length)h+=sec('이번 달 챙긴 일',dl.length)+dl.map(o=>`<div class="oc dlr ${o.c}" data-id="${esc(o.t.id)}"><b>${o.c==='k'?'–':'✓'}</b><i>${P(o.d).getMonth()+1}/${P(o.d).getDate()}</i><span>${o.c==='k'?'건너뜀 · ':''}${esc(o.t.title)}</span></div>`).join('');
   return h}
 function vYear(list){
   const y0=`${year}-01-01`,y1=`${year}-12-31`,T=today(),M=Array.from({length:12},()=>[]);
@@ -467,3 +472,8 @@ render();
   const inf=await window.api.info();if(inf.acrylic)document.documentElement.classList.add('acrylic');$('dpath').textContent=inf.dataFile;if($('upd'))$('upd').textContent=`v${inf.version} · 업데이트 확인`;$('ver').textContent=`버전 ${inf.version} · 창 열기/숨기기 ${inf.hotkey.replace('Control','Ctrl')}`;
 })();
 }
+// 좁은 창에서 위쪽 탭 줄: 마우스 휠로 가로 스크롤, 선택한 탭이 보이게
+(()=>{const sd=document.getElementById('side');if(!sd)return;
+  sd.addEventListener('wheel',e=>{if(innerWidth>760||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;sd.scrollLeft+=e.deltaY;e.preventDefault()},{passive:false});
+  new MutationObserver(()=>{if(innerWidth>760)return;const a=sd.querySelector('#nm .nv[aria-current="true"]');a&&a.scrollIntoView({inline:'nearest',block:'nearest'})}).observe(document.getElementById('nm'),{childList:true});
+})();
