@@ -45,10 +45,18 @@ aside{background:var(--sb);backdrop-filter:blur(24px) saturate(160%);border-righ
 .upd.rd{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:600}
 #nl:empty::after{content:"#라벨을 붙이면 여기에 모여요";display:block;font-size:13px;color:var(--mu);padding:4px 10px}
 @media (max-width:760px){
-  aside{position:sticky;height:auto;z-index:6;display:flex;gap:4px;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--ln)}
-  .brand,.sh,#nl,#s,.upd{display:none}
-  .nv{width:auto;flex:none}
+  /* 좁은 창: 왼쪽 메뉴를 위쪽 한 줄 탭으로(가로 스크롤), 내용이 바로 보이게 */
+  aside{position:sticky;height:auto;z-index:6;display:flex;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;padding:6px 8px;border-right:0;border-bottom:1px solid var(--ln);scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+  aside::-webkit-scrollbar{display:none}
+  .brand,.sh,#nl,.upd{display:none}
+  #s{flex:none;width:120px;height:34px;margin:0;font-size:14px}
+  #nm{display:flex;gap:2px}
+  .nv{width:auto;flex:none;min-height:34px;padding:0 10px;gap:6px;font-size:14px}
+  .nv svg{width:16px;height:16px}
+  .nv span{flex:none}
+  .nv[aria-current=true]{box-shadow:inset 0 -2px 0 var(--ac)}
 }
+@media (max-width:760px){main{padding-top:18px}}
 </style>
 <aside id="side">
   <div class="brand"><span class="lg" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2.6 13.4 8 2.6l5.4 10.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>ABTER <small>Todo</small></span></div>
@@ -156,9 +164,14 @@ h1{font:300 clamp(32px,5vw,46px)/1.05 "Segoe UI Variable Display","Segoe UI","Ma
 .ci.kc,.ci.kc.x{display:flex;align-items:center;gap:4px}
 .ci.kc>span{overflow:hidden;text-overflow:ellipsis}
 .ci.kc>i{flex:none;width:14px;text-align:center;font-style:normal;font-weight:700}
+.ci.kc.x{text-decoration:none;color:var(--ink);background:rgba(22,163,74,.12);border-left-color:#16a34a}.ci.kc.x>span{opacity:.75}
 .ci.kc.x>i{color:#16a34a}.ci.kc.o>i{color:var(--ro)}
 .ci.kc .ck{flex:none;width:15px;height:15px;border-radius:50%;border:1.5px solid var(--p);background:none;padding:0;display:grid;place-items:center}
 .ci.kc .ck svg{width:10px;height:10px;opacity:0}.ci.kc .ck:hover svg{opacity:1}
+.oc.dlr{text-decoration:none;color:var(--ink);align-items:baseline;padding:7px 4px;border-bottom:1px solid var(--ln);border-radius:0}
+.oc.dlr b{flex:none;width:16px;color:#16a34a}.oc.dlr.k b,.oc.dlr.k span{color:var(--mu)}
+.oc.dlr i{width:44px;text-align:left;white-space:nowrap}
+.oc.dlr span{flex:1;min-width:0}
 .ci.kc.chk{opacity:.4;text-decoration:line-through}
 @media (max-width:600px){.cd{min-height:72px}.ci{font-size:11px;padding:1px 4px}}
 .gc{max-width:640px}
