@@ -86,7 +86,10 @@ function parseQuick(raw){
 /* ---- state ---- */
 let db=true,tasks=new Map(),view='today',year=new Date().getFullYear(),mY=new Date().getFullYear(),mM=new Date().getMonth(),ready=false,edId=null,showDone=true,busy=new Set(),edMy=false;
 const PC={1:'var(--ro)',2:'var(--or)',3:'var(--ac)',4:'var(--gy)'};
-const VIEWS=[['today','오늘',I.sun],['up','다가오는',I.up],['board','보드',I.brd],['month','월간',I.cal],['clear','월별 클리어',I.clr],['all','전체',I.all],['year','연간',I.yr],['done','완료 기록',I.done],['slack','슬랙',I.sl],['gcal','구글 캘린더',I.gc]];
+// 사이드바: 자주 쓰는 보기만 위에, 연동(슬랙·구글 캘린더)은 맨 아래 한 줄, 라벨은 접기
+const VIEWS=[['today','오늘',I.sun],['up','다가오는',I.up],['clear','월별 클리어',I.clr],['board','보드',I.brd],['all','전체',I.all],['year','연간',I.yr],['done','완료 기록',I.done]];
+const TOOLS=[['slack','슬랙',I.sl],['gcal','구글 캘린더',I.gc]];
+let labOpen=false;try{labOpen=localStorage.getItem('abter.labOpen')==='1'}catch{}
 const sortT=(a,b)=>(a.due||'9999')<(b.due||'9999')?-1:(a.due||'9999')>(b.due||'9999')?1:(a.priority||4)-(b.priority||4)||String(a.title).localeCompare(String(b.title),'ko');
 const q=()=>$('s').value.trim().toLowerCase();
 const match=t=>{const k=q();if(!k)return true;return[t.title,t.notes,t.assignee,...(t.labels||[])].join(' ').toLowerCase().includes(k)};
@@ -224,6 +227,8 @@ function renderNav(){
   const ov=all.filter(isOver).length;
   $('nm').innerHTML=VIEWS.map(([k,n,ic])=>`<button class="nv" type="button" data-v="${k}" aria-current="${view===k}">${ic}<span>${n}</span>${k==='gcal'?(gst.connected?`<em class="${gst.lastError?'o':''}">${gst.lastError?'오류':'연결됨'}</em>`:''):cnt[k]?`<em class="${(k==='today'&&ov)||k==='clear'?'o':''}">${cnt[k]}</em>`:''}</button>`).join('');
   const L=[...new Set(all.flatMap(t=>t.labels||[]))].sort((a,b)=>a.localeCompare(b,'ko'));
+  $('nt').innerHTML=TOOLS.map(([k,n,ic])=>{const bad=k==='gcal'?(gst.connected?(gst.lastError?'!':''):''):cnt[k]?cnt[k]:'';return`<button class="nv ic${k==='gcal'&&gst.lastError?' er':''}" type="button" data-v="${k}" aria-current="${view===k}" title="${n}${k==='gcal'?(gst.connected?(gst.lastError?' · 오류':' · 연결됨'):' · 연결 안 됨'):''}" aria-label="${n}">${ic}${bad?`<em>${bad}</em>`:''}</button>`}).join('');
+  const lo=labOpen||String(view).startsWith('L:');$('lt').setAttribute('aria-expanded',lo);$('lt').innerHTML=`<span>라벨</span><em>${L.length||''}</em><i>${lo?'▾':'▸'}</i>`;$('nl').hidden=!lo;
   $('nl').innerHTML=L.map(l=>{const k='L:'+l,c=all.filter(t=>t.status!=='done'&&(t.labels||[]).includes(l)).length;return`<button class="nv" type="button" data-v="${esc(k)}" aria-current="${view===k}">${I.tag}<span>${esc(l)}</span>${c?`<em>${c}</em>`:''}</button>`}).join('')}
 
 function render(){
@@ -350,7 +355,7 @@ $('ecl').onclick=closeEd;
 $('qa').onsubmit=e=>{e.preventDefault();addQuick()};
 $('q').addEventListener('input',preview);
 $('s').addEventListener('input',()=>{if(q()&&(view==='today'||view==='up'))view='all';render()});
-$('side').onclick=e=>{const b=e.target.closest('.nv');if(!b)return;view=b.dataset.v;if(view==='slack')slLoad();if(edId)$('dp').classList.remove('on'),edId=null;render();$('mainwrap').scrollIntoView?.({block:'start'})};
+$('side').onclick=e=>{if(e.target.closest('#lt')){labOpen=$('lt').getAttribute('aria-expanded')!=='true';try{localStorage.setItem('abter.labOpen',labOpen?'1':'0')}catch{}if(!labOpen&&String(view).startsWith('L:'))view='today';render();return}const b=e.target.closest('.nv');if(!b)return;view=b.dataset.v;if(view==='slack')slLoad();if(edId)$('dp').classList.remove('on'),edId=null;render();$('mainwrap').scrollIntoView?.({block:'start'})};
 let dragId=null;
 $('list').addEventListener('dragstart',e=>{const r=e.target.closest&&e.target.closest('.row[draggable]');if(!r)return;dragId=r.dataset.id;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',dragId)});
 $('list').addEventListener('dragover',e=>{const c=e.target.closest&&e.target.closest('.kcol');if(!c||!dragId)return;e.preventDefault();document.querySelectorAll('.kcol.over').forEach(x=>x!==c&&x.classList.remove('over'));c.classList.add('over')});

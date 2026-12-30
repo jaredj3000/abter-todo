@@ -52,17 +52,17 @@ const add = async s => { $('q').value = s; $('qa').dispatchEvent(new w.Event('su
   // 가져오기
   $('ij').value = process.argv[2] ? fs.readFileSync(process.argv[2], 'utf8') : '[{"title":"가져오기 테스트","due":null}]';
   $('imp').click(); await sleep(20);
-  for (const v of ['today', 'up', 'month', 'all', 'year', 'done']) { w.document.querySelector(`.nv[data-v="${v}"]`).click(); assert.ok($('list').innerHTML.length > 0, v); }
-  // 월간: 날짜 칸 클릭 → 입력창에 날짜
-  w.document.querySelector('.nv[data-v="month"]').click();
-  assert.strictEqual(w.document.querySelectorAll('.cd').length, 42, '월간 42칸');
+  for (const v of ['today', 'up', 'clear', 'all', 'year', 'done']) { w.document.querySelector(`.nv[data-v="${v}"]`).click(); assert.ok($('list').innerHTML.length > 0, v); }
+  // 월별 클리어(월간 통합): 42칸, 진행률, 날짜 칸 클릭 → 입력창에 날짜
+  assert.ok(!w.document.querySelector('#nm .nv[data-v="month"]'), '월간은 월별 클리어로 통합');
   w.document.querySelector('.nv[data-v="clear"]').click();
   assert.strictEqual(w.document.querySelectorAll('.clrcal .cd').length, 42, '클리어 42칸');
   assert.ok($('list').querySelector('.clr-bar') && /클리어|일정 없음/.test($('list').querySelector('.clr-t').textContent), '클리어 진행률');
-  w.document.querySelector('.nv[data-v="month"]').click();
   w.document.querySelector('.cd.td').click();
   assert.ok(/^\d{4}-\d{2}-\d{2} $/.test($('q').value), '날짜 입력');
   $('q').value='';
+  // 라벨 접기/펴기
+  assert.ok($('nl').hidden, '라벨 기본 접힘'); $('lt').click(); assert.ok(!$('nl').hidden, '라벨 펼침'); $('lt').click();
   // 구글 캘린더 화면
   w.document.querySelector('.nv[data-v="gcal"]').click();
   assert.ok($('gcform') && $('gcid'), '캘린더 설정 화면');

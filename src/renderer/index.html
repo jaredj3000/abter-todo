@@ -25,13 +25,13 @@ svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:
 <div class="app">
 
 <style>
-aside{background:var(--sb);backdrop-filter:blur(24px) saturate(160%);border-right:1px solid var(--gb);padding:16px 10px;position:sticky;top:0;height:100vh;overflow:auto}
+aside{background:var(--sb);backdrop-filter:blur(24px) saturate(160%);border-right:1px solid var(--gb);padding:16px 10px;position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column}
 .brand{display:flex;align-items:center;gap:9px;font:600 15px/1 "Segoe UI Variable Display","Segoe UI","Malgun Gothic",sans-serif;padding:4px 10px 14px;color:var(--ink)}
 .brand .lg{flex:none;width:26px;height:26px;border-radius:7px;background:var(--br);display:grid;place-items:center;box-shadow:0 2px 8px rgba(200,16,46,.28)}
 .brand .lg svg{width:16px;height:16px}
 .brand small{font-weight:400;color:var(--mu)}
 #s{width:100%;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--gb);background:var(--bg);font-size:16px;margin-bottom:10px}
-.nv{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:0 10px;border:0;border-radius:9px;background:none;text-align:left;color:var(--ink)}
+.nv{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 10px;border:0;border-radius:9px;background:none;text-align:left;color:var(--ink)}
 .nv:hover{background:var(--pn)}
 .nv[aria-current=true]{background:var(--p2)}
 .nv[aria-current=true]{box-shadow:inset 3px 0 0 var(--ac);font-weight:600}
@@ -40,15 +40,26 @@ aside{background:var(--sb);backdrop-filter:blur(24px) saturate(160%);border-righ
 .nv em{font-style:normal;font-size:13px;color:var(--mu)}
 .nv em.o{color:var(--ro)}
 .sh{font-size:12px;color:var(--mu);padding:16px 10px 4px}
-.upd{display:block;position:sticky;bottom:0;width:100%;margin-top:14px;backdrop-filter:blur(12px);padding:8px 10px;border:1px solid var(--gb);border-radius:9px;background:var(--glass2);box-shadow:0 -8px 16px var(--sb);color:var(--mu);font-size:13px;text-align:left}
+.lt{display:flex;align-items:center;gap:6px;width:100%;border:0;background:none;text-align:left;border-radius:8px;margin-top:8px;padding:8px 10px}
+.lt:hover{background:var(--p2);color:var(--ink)}.lt span{flex:1}.lt em{font-style:normal}.lt i{font-style:normal;font-size:11px}
+.sf{position:sticky;bottom:0;display:flex;align-items:center;gap:4px;margin-top:auto;padding:6px;border:1px solid var(--gb);border-radius:11px;background:var(--glass2);backdrop-filter:blur(16px);box-shadow:0 -14px 18px var(--sb)}
+#nt{display:flex;gap:2px}
+.nv.ic{width:34px;min-height:34px;padding:0;justify-content:center;position:relative;gap:0}
+.nv.ic em{position:absolute;top:2px;right:1px;font-size:10px;line-height:1;padding:2px 4px;border-radius:99px;background:var(--ac);color:var(--on)}
+.nv.ic.er svg{color:var(--ro)}
+.nv.ic[aria-current=true]{box-shadow:inset 0 -2px 0 var(--ac)}
+.upd{flex:1;min-width:0;display:block;padding:7px 8px;border:0;border-radius:8px;background:none;color:var(--mu);font-size:12.5px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .upd:hover{color:var(--ink)}
 .upd.rd{background:var(--ac);border-color:var(--ac);color:var(--on);font-weight:600}
+aside>*{flex:none}
+#nl{margin-bottom:14px}
 #nl:empty::after{content:"#라벨을 붙이면 여기에 모여요";display:block;font-size:13px;color:var(--mu);padding:4px 10px}
 @media (max-width:760px){
   /* 좁은 창: 왼쪽 메뉴를 위쪽 한 줄 탭으로(가로 스크롤), 내용이 바로 보이게 */
-  aside{position:sticky;height:auto;z-index:6;display:flex;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;padding:6px 8px;border-right:0;border-bottom:1px solid var(--ln);scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+  aside{position:sticky;height:auto;z-index:6;display:flex;flex-direction:row;align-items:center;gap:6px;overflow-x:auto;overflow-y:hidden;padding:6px 8px;border-right:0;border-bottom:1px solid var(--ln);scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
   aside::-webkit-scrollbar{display:none}
   .brand,.sh,#nl,.upd{display:none}
+  .sf{position:static;margin:0;padding:0;border:0;background:none;box-shadow:none;backdrop-filter:none}
   #s{flex:none;width:120px;height:34px;margin:0;font-size:14px}
   #nm{display:flex;gap:2px}
   .nv{width:auto;flex:none;min-height:34px;padding:0 10px;gap:6px;font-size:14px}
@@ -62,9 +73,9 @@ aside{background:var(--sb);backdrop-filter:blur(24px) saturate(160%);border-righ
   <div class="brand"><span class="lg" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M2.6 13.4 8 2.6l5.4 10.8" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>ABTER <small>Todo</small></span></div>
   <input id="s" type="search" placeholder="검색" aria-label="검색">
   <div id="nm"></div>
-  <div class="sh">라벨</div>
-  <div id="nl"></div>
-  <button class="upd" type="button" id="upd">업데이트 확인</button>
+  <button class="sh lt" type="button" id="lt" aria-expanded="false" aria-controls="nl"><span>라벨</span></button>
+  <div id="nl" hidden></div>
+  <div class="sf"><div id="nt"></div><button class="upd" type="button" id="upd">업데이트 확인</button></div>
 </aside>
 
 <style>
