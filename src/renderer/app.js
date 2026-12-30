@@ -224,13 +224,23 @@ function vYear(list){
   return`<div class="yh"><button type="button" id="yp" aria-label="이전 해">‹</button><b>${year}</b><button type="button" id="yn" aria-label="다음 해">›</button><span class="mu" style="font-size:14px">반복 일정은 앞으로의 회차까지 보여요</span></div><div class="yg">`+
   M.map((a,i)=>{a.sort((x,z)=>x.d<z.d?-1:x.d>z.d?1:0);return`<div class="mo${i===cm?' cur':''}"><h3>${i+1}월<span>${a.length||''}</span></h3>`+(a.length?a.map(o=>`<div class="oc ${o.c}" data-id="${esc(o.t.id)}"><i>${P(o.d).getDate()}</i><span>${esc(o.t.title)}</span></div>`).join(''):'<div class="e">—</div>')+'</div>'}).join('')+'</div>'}
 
+// 완료 기록: 끝낸 날짜별로 묶어 "이거 했나?"를 바로 확인(월 구분, 예정일과 다르면 표시)
 function vDone(list){
-  const E=[];
+  const E=[],T=today();
   for(const t of list){
-    if(t.status==='done'&&!t.rrule){E.push({k:t.doneAt||'',html:rowHTML(t,{dn:true,hist:`${t.doneAt||''} 완료`})});continue}
-    (t.history||[]).forEach((h,i)=>E.push({k:h.doneAt||h.due,html:rowHTML({...t,due:h.due},{dn:true,h:i,hist:`${h.doneAt||''} ${h.skipped?'건너뜀':'완료'}`})}))}
-  E.sort((a,b)=>a.k<b.k?1:a.k>b.k?-1:0);
-  return E.length?E.slice(0,200).map(e=>e.html).join(''):'<div class="msg">아직 완료한 일이 없어요.</div>'}
+    if(t.status==='done'&&!t.rrule){E.push({d:t.doneAt||t.due||'',due:t.due,t,o:{dn:true}});continue}
+    (t.history||[]).forEach((h,i)=>E.push({d:h.doneAt||h.due,due:h.due,sk:h.skipped,t:{...t,due:h.due},o:{dn:true,h:i}}))}
+  if(!E.length)return'<div class="msg">아직 완료한 일이 없어요.</div>';
+  E.sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0);
+  let h='<div class="dlog">',mo='',dd='';const sh=E.slice(0,400);
+  for(const e of sh){
+    const m=e.d.slice(0,7);
+    if(m!==mo){mo=m;const n=E.filter(x=>x.d.slice(0,7)===m).length;h+=`<div class="dl-m">${m.slice(0,4)}년 ${+m.slice(5,7)}월<span>${n}건</span></div>`}
+    if(e.d!==dd){dd=e.d;const n=E.filter(x=>x.d===dd).length,dt=P(dd),k=diff(dd);h+=`<div class="dl-d"><b>${dt.getMonth()+1}월 ${dt.getDate()}일</b> ${WD[dt.getDay()]}요일${k===0?'<em>오늘</em>':k===-1?'<em>어제</em>':''}<span>${n}건</span></div>`}
+    const ds=x=>`${+x.slice(5,7)}/${+x.slice(8,10)}`,late=e.due&&e.due!==e.d?(e.due<e.d?`예정 ${ds(e.due)} · ${-diff(e.due)+diff(e.d)}일 늦게`:`예정 ${ds(e.due)} · 미리`):'';
+    h+=rowHTML(e.t,{...e.o,noDate:true,hist:[e.sk?'건너뜀':'',late].filter(Boolean).join(' · ')})}
+  if(E.length>sh.length)h+=`<div class="msg">최근 ${sh.length}건까지 보여요. 검색으로 더 찾을 수 있어요.</div>`;
+  return h+'</div>'}
 
 function renderNav(){
   const all=[...tasks.values()];
@@ -247,7 +257,7 @@ function render(){
   const lab=view.startsWith('L:')?view.slice(2):null;
   const titles={board:'보드',slack:'슬랙',gcal:'구글 캘린더',today:'할 일',clear:'월간',up:'다가오는',month:`${mY}년 ${mM+1}월`,all:'전체',year:'연간',done:'완료 기록'};
   $('vt').textContent=lab?'#'+lab:titles[view];
-  $('vs').textContent=view==='today'?long(today())+(tdMode==='board'?' · 진행 중 · 대기 · 최근 7일 완료':' · 지난 일정 · 오늘 · 다가오는 일'):view==='up'?'앞으로 7일':view==='board'?'7일 안의 할 일 · 진행 중 · 대기 · 최근 7일 완료':view==='year'?'한 해의 반복 일정과 완료 기록':view==='month'?'날짜 칸을 누르면 그 날짜로 바로 입력해요':view==='clear'?'이번 달 할 일을 빠짐없이 끝냈는지 확인해요':'';
+  $('vs').textContent=view==='today'?long(today())+(tdMode==='board'?' · 진행 중 · 대기 · 최근 7일 완료':' · 지난 일정 · 오늘 · 다가오는 일'):view==='up'?'앞으로 7일':view==='board'?'7일 안의 할 일 · 진행 중 · 대기 · 최근 7일 완료':view==='year'?'한 해의 반복 일정과 완료 기록':view==='month'?'날짜 칸을 누르면 그 날짜로 바로 입력해요':view==='clear'?'이번 달 할 일을 빠짐없이 끝냈는지 확인해요':view==='done'?'끝낸 날짜별 기록 · 검색으로 "이거 했나?" 바로 확인':'';
   $('qa').style.display=$('pv').style.display=view==='done'||view==='year'||view==='gcal'||view==='slack'?'none':'';
   if(view==='gcal'){if(!$('gcform'))$('list').innerHTML=vGcal();updGcal();return}
   if(!ready)return;
