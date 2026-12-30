@@ -52,7 +52,7 @@ const add = async s => { $('q').value = s; $('qa').dispatchEvent(new w.Event('su
   // 가져오기
   $('ij').value = process.argv[2] ? fs.readFileSync(process.argv[2], 'utf8') : '[{"title":"가져오기 테스트","due":null}]';
   $('imp').click(); await sleep(20);
-  for (const v of ['today', 'up', 'clear', 'all', 'year', 'done']) { w.document.querySelector(`.nv[data-v="${v}"]`).click(); assert.ok($('list').innerHTML.length > 0, v); }
+  for (const v of ['today', 'clear', 'all', 'year', 'done']) { w.document.querySelector(`.nv[data-v="${v}"]`).click(); assert.ok($('list').innerHTML.length > 0, v); }
   // 월별 클리어(월간 통합): 42칸, 진행률, 날짜 칸 클릭 → 입력창에 날짜
   assert.ok(!w.document.querySelector('#nm .nv[data-v="month"]'), '월간은 월별 클리어로 통합');
   w.document.querySelector('.nv[data-v="clear"]').click();
@@ -102,7 +102,10 @@ const add = async s => { $('q').value = s; $('qa').dispatchEvent(new w.Event('su
   $('est').value = 'waiting'; $('dp').dispatchEvent(new w.Event('submit', { cancelable: true })); await sleep(20);
   assert.ok(F('출근체크').stage === 'waiting' && F('출근체크').stageAt && F('출근체크').subtasks.length === 2, '상태 저장, 하위 항목 유지');
   // 보드
-  w.document.querySelector('.nv[data-v="board"]').click();
+  // 할 일 = 오늘+다가오는+보드: 목록/보드 전환
+  assert.ok(!w.document.querySelector('#nm .nv[data-v="up"]') && !w.document.querySelector('#nm .nv[data-v="board"]'), '다가오는·보드는 할 일로 통합');
+  w.document.querySelector('.nv[data-v="today"]').click();
+  w.document.querySelector('.vm [data-m="board"]').click();
   const col = c => w.document.querySelector(`.kcol[data-col="${c}"]`);
   assert.ok(col('waiting').textContent.includes('출근체크') && col('todo').textContent.includes('급여이체'), '보드 칸');
   const drag = async (title, c) => { const r = [...w.document.querySelectorAll('.row[draggable]')].find(x => x.textContent.includes(title)); const dt = { setData() {}, effectAllowed: '' };
