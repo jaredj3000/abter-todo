@@ -87,7 +87,9 @@ function parseQuick(raw){
 let db=true,tasks=new Map(),view='today',year=new Date().getFullYear(),mY=new Date().getFullYear(),mM=new Date().getMonth(),ready=false,edId=null,showDone=true,busy=new Set(),edMy=false;
 const PC={1:'var(--ro)',2:'var(--or)',3:'var(--ac)',4:'var(--gy)'};
 // 사이드바: 자주 쓰는 보기만 위에, 연동(슬랙·구글 캘린더)은 맨 아래 한 줄, 라벨은 접기
-const VIEWS=[['today','오늘',I.sun],['up','다가오는',I.up],['clear','월별 클리어',I.clr],['board','보드',I.brd],['all','전체',I.all],['year','연간',I.yr],['done','완료 기록',I.done]];
+// 할 일 = 오늘+다가오는+보드(목록/보드 전환), 월간 = 월별 클리어
+const VIEWS=[['today','할 일',I.sun],['clear','월간',I.clr],['all','전체',I.all],['year','연간',I.yr],['done','완료 기록',I.done]];
+let tdMode='list';try{tdMode=localStorage.getItem('abter.tdMode')==='board'?'board':'list'}catch{}
 const TOOLS=[['slack','슬랙',I.sl],['gcal','구글 캘린더',I.gc]];
 let labOpen=false;try{labOpen=localStorage.getItem('abter.labOpen')==='1'}catch{}
 const sortT=(a,b)=>(a.due||'9999')<(b.due||'9999')?-1:(a.due||'9999')>(b.due||'9999')?1:(a.priority||4)-(b.priority||4)||String(a.title).localeCompare(String(b.title),'ko');
@@ -134,6 +136,15 @@ function vToday(list){
   if(dn.length)h+=`<button class="sec tg" type="button" id="tgd" aria-expanded="${showDone}">${I.chev}완료됨<span class="n">${dn.length}</span></button>`+(showDone?dn.join(''):'');
   return h}
 
+function vTodo(list){
+  const sw=`<div class="vm" role="tablist"><button type="button" data-m="list" aria-selected="${tdMode==='list'}">목록</button><button type="button" data-m="board" aria-selected="${tdMode==='board'}">보드</button></div>`;
+  if(tdMode==='board')return sw+vBoard(list);
+  let h=sw+vToday(list);
+  const act=list.filter(t=>t.status!=='done'&&t.due&&diff(t.due)>0).sort(sortT),T=today(),soon=act.filter(t=>diff(t.due)<=7),later=act.filter(t=>diff(t.due)>7&&diff(t.due)<=31);
+  if(soon.length||later.length)h+=`<div class="up-h">다가오는 일</div>`;
+  for(let i=1;i<=7;i++){const d=addD(T,i),g=soon.filter(t=>t.due===d);if(g.length)h+=`<div class="dh">${md(d)}<span>${i===1?'내일':WD[P(d).getDay()]+'요일'}</span></div>`+g.map(t=>rowHTML(t,{noDate:true})).join('')}
+  if(later.length)h+=`<div class="dh">30일 안<span>${later.length}</span></div>`+later.map(t=>rowHTML(t)).join('');
+  return h}
 function vUp(list){
   const act=list.filter(t=>t.status!=='done'&&t.due).sort(sortT),T=today();let h='';
   const ov=act.filter(t=>diff(t.due)<0);
@@ -234,15 +245,16 @@ function renderNav(){
 function render(){
   renderNav();
   const lab=view.startsWith('L:')?view.slice(2):null;
-  const titles={board:'보드',slack:'슬랙',gcal:'구글 캘린더',today:'오늘',up:'다가오는',month:`${mY}년 ${mM+1}월`,all:'전체',year:'연간',done:'완료 기록'};
+  const titles={board:'보드',slack:'슬랙',gcal:'구글 캘린더',today:'할 일',clear:'월간',up:'다가오는',month:`${mY}년 ${mM+1}월`,all:'전체',year:'연간',done:'완료 기록'};
   $('vt').textContent=lab?'#'+lab:titles[view];
-  $('vs').textContent=view==='today'?long(today()):view==='up'?'앞으로 7일':view==='board'?'7일 안의 할 일 · 진행 중 · 대기 · 최근 7일 완료':view==='year'?'한 해의 반복 일정과 완료 기록':view==='month'?'날짜 칸을 누르면 그 날짜로 바로 입력해요':view==='clear'?'이번 달 할 일을 빠짐없이 끝냈는지 확인해요':'';
+  $('vs').textContent=view==='today'?long(today())+(tdMode==='board'?' · 진행 중 · 대기 · 최근 7일 완료':' · 지난 일정 · 오늘 · 다가오는 일'):view==='up'?'앞으로 7일':view==='board'?'7일 안의 할 일 · 진행 중 · 대기 · 최근 7일 완료':view==='year'?'한 해의 반복 일정과 완료 기록':view==='month'?'날짜 칸을 누르면 그 날짜로 바로 입력해요':view==='clear'?'이번 달 할 일을 빠짐없이 끝냈는지 확인해요':'';
   $('qa').style.display=$('pv').style.display=view==='done'||view==='year'||view==='gcal'||view==='slack'?'none':'';
   if(view==='gcal'){if(!$('gcform'))$('list').innerHTML=vGcal();updGcal();return}
   if(!ready)return;
   if(view==='slack'){if(sst.connected||!$('slform'))$('list').innerHTML=vSlack();return}
   const list=[...tasks.values()].filter(match);
-  $('list').innerHTML=view==='today'?vToday(list):view==='board'?vBoard(list):view==='up'?vUp(list):view==='year'?vYear(list):view==='month'?vMonth(list):view==='clear'?vClear(list):view==='done'?vDone(list):vAll(list,lab)}
+  if(view==='up')view='today',tdMode='list';if(view==='board')view='today',tdMode='board';
+  $('list').innerHTML=view==='today'?vTodo(list):view==='board'?vBoard(list):view==='up'?vUp(list):view==='year'?vYear(list):view==='month'?vMonth(list):view==='clear'?vClear(list):view==='done'?vDone(list):vAll(list,lab)}
 
 /* ---- writes (local file via main process) ---- */
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -371,6 +383,7 @@ $('list').onclick=e=>{
   {const c=t.closest('.cd');if(c&&!t.closest('[data-id]')){$('q').value=c.dataset.d+' ';preview();$('q').focus();return}}
   if(t.closest('#yp')){year--;render();return}if(t.closest('#yn')){year++;render();return}
   {const b=t.closest('#gcform button');if(b){gcAct(b.id);return}}
+  const vmb=t.closest('.vm [data-m]');if(vmb){tdMode=vmb.dataset.m;try{localStorage.setItem('abter.tdMode',tdMode)}catch{}render();return}
   if(t.closest('#resched')){resched();return}
   if(t.closest('#tgd')){showDone=!showDone;render();return}
   const r=t.closest('[data-id]');if(!r)return;
